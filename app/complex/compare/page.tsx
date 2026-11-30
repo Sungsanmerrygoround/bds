@@ -172,7 +172,7 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
                       <td className="px-3 py-2 text-left font-sans">
                         <span className="mr-2 inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: groupColor(i) }} />
                         <Link href={`/complex/${encodeURIComponent(r.id)}`} className="font-medium hover:underline">{r.c.apt_nm}</Link>
-                        <span className="ml-1.5 text-meta text-muted">{r.c.regions.sigungu_name} {r.c.umd_nm}</span>
+                        <span className="ml-1.5 text-meta text-muted">{r.c.regions?.sigungu_name} {r.c.umd_nm}</span>
                       </td>
                       <td className="px-2 text-ink-2">{r.c.build_year ?? "-"}</td>
                       <td className="px-2 text-ink-2">{formatCount(infos.get(r.id)?.households)}</td>

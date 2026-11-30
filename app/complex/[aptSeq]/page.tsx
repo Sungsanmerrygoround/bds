@@ -98,7 +98,7 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
         </Link>
       </div>
       <p className={`text-body text-ink-2 ${info ? "" : "mb-4"}`}>
-        {complex.regions.sigungu_name} {complex.umd_nm} {complex.jibun}
+        {complex.regions?.sigungu_name} {complex.umd_nm} {complex.jibun}
         {complex.road_nm && ` · ${complex.road_nm}`}
         {complex.build_year && ` · ${complex.build_year}년 준공`}
       </p>

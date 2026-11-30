@@ -17,7 +17,13 @@ export function FavButton({ aptSeq, on, name, size = "sm" }: { aptSeq: string; o
       onClick={() =>
         start(async () => {
           setOptimistic(!optimistic);
-          await toggleFavorite(aptSeq, !optimistic);
+          // transition 안에서 던지면 가장 가까운 error boundary로 올라가 화면 전체가 오류 화면이 된다.
+          // 별 하나 실패는 여기서 알리고 끝낸다 (낙관적 표시는 transition이 끝나면 원래 값으로 돌아간다)
+          try {
+            await toggleFavorite(aptSeq, !optimistic);
+          } catch {
+            alert("관심 단지를 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+          }
         })
       }
       className={`inline-flex shrink-0 items-center justify-center rounded ${box} ${optimistic ? "text-warn" : "text-muted hover:text-ink-2"}`}

@@ -190,7 +190,7 @@ export interface Complex {
   jibun: string | null;
   road_nm: string | null;
   build_year: number | null;
-  regions: { sigungu_name: string; group_id: number };
+  regions: { sigungu_name: string; group_id: number } | null; // complexes.region_id는 스키마상 null 가능
 }
 
 const COMPLEX_COLUMNS = "apt_seq, apt_nm, umd_nm, jibun, road_nm, build_year, regions(sigungu_name, group_id)";

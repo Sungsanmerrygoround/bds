@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "./_components/Filters";
 import { PeakTable } from "./_components/PeakTable";
 import { RateChart } from "./_components/RateChart";
@@ -25,6 +26,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
   const band = parseBand(sp.band);
   const groups = await getGroups();
   const group = findGroup(groups, sp.g) ?? groups[0];
+  if (!group) notFound(); // 지역 그룹이 하나도 없으면(시드 전 DB) 그릴 것이 없다
   // 전세 기준: 기본은 갱신 제외(새로 계약하는 시세). 갱신 계약은 종전 보증금에 묶여 중위가를 낮춘다.
   const jeonseBasis = sp.jb === "all" ? "all" : "new";
 
