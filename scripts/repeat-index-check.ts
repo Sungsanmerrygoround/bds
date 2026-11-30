@@ -3,7 +3,7 @@
 //   --dump: 계산한 BMN 지수(그룹·면적대별)를 repeat_index_monthly 행 모양으로 저장 (화면 확인용)
 // 백업을 PGlite에 복원(마이그레이션 22 포함) → 그룹 × 면적대마다 BMN·중위 연쇄·저층 제외 BMN을 계산 →
 // 부동산원 주간 매매지수(월말 주 값)와 월간 변화의 방향·상관, 누적 변화를 비교하고, 기존 월별 중위가와도 견준다.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_START, partialFromYm } from "../lib/range";
 import { repeatIndex, type PairGroup, type RepeatMethod } from "../lib/repeatIndex";
@@ -23,9 +23,13 @@ async function main() {
   console.log(`복원: ${dir} (${((Date.now() - started) / 1000).toFixed(0)}초)\n`);
 
   // 비교안: 1~2층 거래를 아예 뺀 쌍 (저층 할인이 섞이는지). 함수 본문을 복사해 조건 한 줄만 더한다
-  const mig = readFileSync(join(__dirname, "..", "supabase", "migrations", "20261130000022_repeat_sales_index.sql"), "utf8");
-  const body = mig.slice(mig.indexOf("create function repeat_sale_pairs("), mig.indexOf("$$;", mig.indexOf("create function repeat_sale_pairs(")) + 3)
-    .replace("create function repeat_sale_pairs(", "create function repeat_sale_pairs_nolow(")
+  // 함수를 마지막으로 정의한 마이그레이션에서 복사한다 (22번 뒤에 23번이 규칙을 바꿨다)
+  const migDir = join(__dirname, "..", "supabase", "migrations");
+  const mig = readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(join(migDir, f), "utf8"))
+    .filter((t) => /create (or replace )?function repeat_sale_pairs\(/.test(t)).at(-1)!;
+  const start = mig.search(/create (or replace )?function repeat_sale_pairs\(/);
+  const body = mig.slice(start, mig.indexOf("$$;", start) + 3)
+    .replace(/create (or replace )?function repeat_sale_pairs\(/, "create function repeat_sale_pairs_nolow(")
     .replace("and a.is_direct is not true", "and a.is_direct is not true and coalesce(a.floor, 99) > 2");
   await db.exec(body);
 
