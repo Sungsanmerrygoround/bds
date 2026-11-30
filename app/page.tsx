@@ -101,7 +101,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
         }
       >
         <Dimmed className="flex flex-col gap-4">
-          <p className="hidden text-sm text-ink-2 lg:block">
+          <p className="hidden text-body text-ink-2 lg:block">
             {group.name}
             <span className="text-muted"> ({group.regions.map((r) => r.sigungu_name).join(", ")})</span> · {band == null ? "전체 면적" : AREA_BAND_LABEL[band]} ·{" "}
             <span className="mono">{formatYm(range.from)} – {formatYm(range.to)}</span>
@@ -115,11 +115,11 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
                 <div className="cap">{group.name} · {bandText(band)} · {shortYm(latest.ym)} 매매 중위</div>
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <div className="mono text-[40px] font-semibold leading-none">
-                      {(latest.trade! / 10000).toFixed(2)}<span className="text-lg text-ink-2">억</span>
+                    <div className="mono text-hero font-semibold leading-none">
+                      {(latest.trade! / 10000).toFixed(2)}<span className="text-title text-ink-2">억</span>
                     </div>
                     {formatDelta(tp) && (
-                      <div className={`mono mt-1.5 text-xs ${toneText[deltaTone(tp)]}`}>
+                      <div className={`mono mt-1.5 text-meta ${toneText[deltaTone(tp)]}`}>
                         {formatDelta(tp)} <span className="text-muted">1년 전 {formatEok(yearAgo?.trade)}</span>
                       </div>
                     )}
@@ -157,7 +157,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
           )}
 
           {chartEmpty ? (
-            <p className="panel py-16 text-center text-sm text-muted">이 조건에 해당하는 거래가 없습니다.</p>
+            <p className="panel py-16 text-center text-body text-muted">이 조건에 해당하는 거래가 없습니다.</p>
           ) : (
             <TrendTerminal data={chart} title={`${group.name} · ${bandText(band)}`} />
           )}
@@ -171,7 +171,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
           <RateChart months={chart.map((d) => d.ym)} />
 
           <TableDetails>
-              <table className="mono mt-2 w-full min-w-[480px] text-right text-xs">
+              <table className="mono mt-2 w-full min-w-[480px] text-right text-meta">
                 <thead className="text-muted">
                   <tr>
                     <th className="py-1.5 text-left font-normal">월</th>
@@ -206,10 +206,10 @@ function MiniStat({ label, value, unit, sub, tone: t }: { label: string; value: 
   return (
     <div className="panel min-w-0 px-2.5 py-2.5">
       <div className="cap truncate">{label}</div>
-      <div className="mono mt-0.5 text-[17px] font-semibold">
-        {value}<span className="text-xs text-ink-2">{unit}</span>
+      <div className="mono mt-0.5 text-title font-semibold">
+        {value}<span className="text-meta text-ink-2">{unit}</span>
       </div>
-      {sub && <div className={`mono truncate text-[11px] ${toneText[t]}`}>{sub}</div>}
+      {sub && <div className={`mono truncate text-caption ${toneText[t]}`}>{sub}</div>}
     </div>
   );
 }

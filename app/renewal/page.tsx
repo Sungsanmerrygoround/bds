@@ -64,7 +64,7 @@ export default async function RenewalPage({ searchParams }: PageProps<"/renewal"
         }
       >
         <Dimmed className="flex flex-col gap-4">
-          <p className="text-sm text-ink-2">
+          <p className="text-body text-ink-2">
             {where} · <span className="mono">{formatYm(range.from)} – {formatYm(range.to)}</span>
             <span className="text-muted"> · 전월세 신고의 계약 구분(신규·갱신)이 있는 계약 기준. 보증금 변동은 전세→전세 갱신만.</span>
           </p>
@@ -106,11 +106,11 @@ export default async function RenewalPage({ searchParams }: PageProps<"/renewal"
 
           <section className="panel px-4 pb-3 pt-3.5">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-sm font-semibold">최근 3개월 감액 갱신 <span className="text-xs font-normal text-muted">감액 폭 큰 순 {drops.length}건</span></h2>
+              <h2 className="text-body font-semibold">최근 3개월 감액 갱신 <span className="text-meta font-normal text-muted">감액 폭 큰 순 {drops.length}건</span></h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="mono w-full min-w-[640px] text-[13px]">
-                <thead className="text-xs text-muted">
+              <table className="mono w-full min-w-[640px] text-meta">
+                <thead className="text-meta text-muted">
                   <tr className="text-right">
                     <th className="py-1 text-left font-normal">계약일</th>
                     <th className="text-left font-normal">단지</th>
@@ -143,7 +143,7 @@ export default async function RenewalPage({ searchParams }: PageProps<"/renewal"
           </section>
 
           <TableDetails>
-              <table className="mono mt-2 w-full min-w-[720px] text-right text-xs">
+              <table className="mono mt-2 w-full min-w-[720px] text-right text-meta">
                 <thead className="text-muted">
                   <tr>
                     <th className="py-1.5 text-left font-normal">월</th>

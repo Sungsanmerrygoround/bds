@@ -6,6 +6,7 @@ import {
 } from "recharts";
 import type { ReactNode } from "react";
 import { formatCount, formatHouseholds } from "@/lib/format";
+import { FONT } from "./styles";
 
 // 공통: 가로축 = 시간. 월 단위 차트는 기간 내 모든 달을 채워 넣어 간격이 실제 시간과 같다.
 
@@ -15,7 +16,7 @@ function tip(render: (p: { payload: unknown }) => ReactNode) {
     props.active ? render({ payload: props.payload?.[0]?.payload }) : null;
 }
 
-const AXIS = { stroke: "var(--axis)", tick: { fill: "var(--muted)", fontSize: 12 }, tickLine: false } as const;
+const AXIS = { stroke: "var(--axis)", tick: { fill: "var(--muted)", fontSize: FONT.caption }, tickLine: false } as const;
 const eok = (man: number) => `${(man / 10000).toFixed(man >= 100000 ? 1 : 2)}억`;
 /** 축 눈금: 24억, 7.5억 (불필요한 0 없이) */
 const axisEok = (man: number) => `${Number((man / 10000).toFixed(1))}억`;
@@ -30,7 +31,7 @@ function monthTicks(months: string[]): string[] {
 
 export function Legend({ items }: { items: { color: string; label: string; hollow?: boolean }[] }) {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-ink-2">
       {items.map((i) => (
         <span key={i.label} className="inline-flex items-center gap-1.5">
           <span
@@ -46,7 +47,7 @@ export function Legend({ items }: { items: { color: string; label: string; hollo
 
 function TipBox({ title, rows, note }: { title: string; rows: { color?: string; label: string; value: ReactNode }[]; note?: string }) {
   return (
-    <div className="rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-sm">
+    <div className="rounded-md border border-line bg-surface px-3 py-2 text-meta shadow-sm">
       <div className="mb-1 font-semibold text-ink">{title}</div>
       {rows.map((r) => (
         <div key={r.label} className="flex items-center justify-between gap-4 text-ink-2">
@@ -153,7 +154,7 @@ export function SupplyChart({ data, series, relocation = [], nowYm }: { data: Su
           <XAxis dataKey="ym" ticks={monthTicks(data.map((d) => d.ym))} tickFormatter={ymLabel} {...AXIS} />
           <YAxis width={56} axisLine={false} allowDecimals={false} tickFormatter={(v: number) => formatCount(Math.abs(v))} {...AXIS} />
           {relocation.length > 0 && <ReferenceLine y={0} stroke="var(--axis)" />}
-          <ReferenceLine x={nowYm} stroke="var(--muted)" strokeDasharray="3 3" label={{ value: "이번 달", position: "top", fill: "var(--muted)", fontSize: 11 }} />
+          <ReferenceLine x={nowYm} stroke="var(--muted)" strokeDasharray="3 3" label={{ value: "이번 달", position: "top", fill: "var(--muted)", fontSize: FONT.caption }} />
           <Tooltip
             cursor={{ fill: "var(--wash)" }}
             content={tip((p) => {

@@ -29,7 +29,7 @@ function EventBadge({ s }: { s: ComplexStats }) {
       {s.event_type === "NEW_HIGH"
         ? <Badge tone="up">▲ 신고가 {formatPct(s.event_pct)}</Badge>
         : <Badge tone="down">▼ 하락 {formatPct(s.event_pct)}</Badge>}
-      <span className="ml-1 text-[11px] text-muted">{s.event_date && shortDate(s.event_date)}</span>
+      <span className="ml-1 text-caption text-muted">{s.event_date && shortDate(s.event_date)}</span>
     </span>
   );
 }
@@ -52,20 +52,20 @@ export default async function WatchPage() {
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">관심 단지</h1>
-          <p className="mt-1 text-sm text-ink-2">
+          <h1 className="text-title font-semibold">관심 단지</h1>
+          <p className="mt-1 text-body text-ink-2">
             ★로 저장한 단지 {favs.length}개{missing.length > 0 && ` (${missing.length}개는 데이터 없음)`}. 이 브라우저에만 저장됩니다.
             <span className="text-muted"> 단지마다 최근 2년 매매가 가장 많은 면적 기준, 중위가는 최근 6개월. 전세는 갱신 계약 제외.</span>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {rows.length >= 1 && (
-            <Link href="/new?fav=1&d=14" className="flex min-h-10 items-center rounded border border-line px-4 text-sm text-ink-2 hover:bg-wash">
+            <Link href="/new?fav=1&d=14" className="flex min-h-10 items-center rounded border border-line px-4 text-body text-ink-2 hover:bg-wash">
               새로 신고된 거래 보기
             </Link>
           )}
           {rows.length >= 2 && (
-            <Link href={compareHref} className="flex min-h-10 items-center rounded bg-s1 px-4 text-sm font-semibold text-page">
+            <Link href={compareHref} className="flex min-h-10 items-center rounded bg-s1 px-4 text-body font-semibold text-page">
               {rows.length > COMPARE_MAX ? `앞의 ${COMPARE_MAX}개 비교하기` : "추이 비교하기"}
             </Link>
           )}
@@ -73,7 +73,7 @@ export default async function WatchPage() {
       </div>
 
       {favs.length === 0 ? (
-        <div className="panel px-6 py-14 text-center text-sm text-ink-2">
+        <div className="panel px-6 py-14 text-center text-body text-ink-2">
           <p>아직 관심 단지가 없습니다.</p>
           <p className="mt-1 text-muted">단지 화면이나 순위표에서 ☆를 누르면 여기에 모입니다.</p>
           <div className="mt-4 flex justify-center gap-2">
@@ -92,16 +92,16 @@ export default async function WatchPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <Link href={href(s)} className="font-semibold hover:underline">{s.apt_nm}</Link>
-                      <div className="text-xs text-muted">{s.sigungu_name} {s.umd_nm} · {s.build_year ?? "-"}년{hhOf(s) != null && ` · ${formatHouseholds(hhOf(s))}`} · {s.area_type ?? "-"}㎡</div>
+                      <div className="text-meta text-muted">{s.sigungu_name} {s.umd_nm} · {s.build_year ?? "-"}년{hhOf(s) != null && ` · ${formatHouseholds(hhOf(s))}`} · {s.area_type ?? "-"}㎡</div>
                     </div>
                     <FavButton aptSeq={s.apt_seq} on name={s.apt_nm} size="lg" />
                   </div>
-                  <dl className="mono mt-2 grid grid-cols-3 gap-2 text-xs">
-                    <div><dt className="cap">매매 중위</dt><dd className="text-[15px] font-semibold">{formatEok(s.trade_median_6m)}</dd></div>
-                    <div><dt className="cap">전세 중위</dt><dd className="text-[15px] font-semibold">{formatEok(s.jeonse_new_median_6m)}</dd></div>
-                    <div><dt className="cap">최고가 대비</dt><dd className="text-[15px] font-semibold">{d.peakRatio == null ? "-" : `${d.peakRatio.toFixed(0)}%`}</dd></div>
+                  <dl className="mono mt-2 grid grid-cols-3 gap-2 text-meta">
+                    <div><dt className="cap">매매 중위</dt><dd className="text-body font-semibold">{formatEok(s.trade_median_6m)}</dd></div>
+                    <div><dt className="cap">전세 중위</dt><dd className="text-body font-semibold">{formatEok(s.jeonse_new_median_6m)}</dd></div>
+                    <div><dt className="cap">최고가 대비</dt><dd className="text-body font-semibold">{d.peakRatio == null ? "-" : `${d.peakRatio.toFixed(0)}%`}</dd></div>
                   </dl>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-ink-2">
                     <span className="mono">최근 {s.last_date ?? "-"} {formatEok(s.last_price)}</span>
                     <EventBadge s={s} />
                   </div>
@@ -112,8 +112,8 @@ export default async function WatchPage() {
 
           {/* 넓은 화면: 표 */}
           <div className="panel hidden overflow-x-auto sm:block">
-            <table className="mono w-full min-w-[980px] text-[13px]">
-              <thead className="text-xs text-muted">
+            <table className="mono w-full min-w-[980px] text-meta">
+              <thead className="text-meta text-muted">
                 <tr className="text-right">
                   <th className="px-3 py-2 text-left font-normal">단지</th>
                   <th className="px-2 font-normal">세대수</th>
@@ -138,14 +138,14 @@ export default async function WatchPage() {
                       <td className="px-2">{s.area_type ?? "-"}㎡</td>
                       <td className="px-2">
                         <div className="font-medium">{formatEok(s.last_price)}</div>
-                        <div className="text-[11px] text-muted">{s.last_date ?? "-"}</div>
+                        <div className="text-caption text-muted">{s.last_date ?? "-"}</div>
                       </td>
-                      <td className="px-2">{formatEok(s.trade_median_6m)}<span className="ml-1 text-[11px] text-muted">{s.trade_count_6m ?? 0}건</span></td>
-                      <td className="px-2">{formatEok(s.jeonse_new_median_6m)}<span className="ml-1 text-[11px] text-muted">{s.jeonse_new_count_6m ?? 0}건</span></td>
+                      <td className="px-2">{formatEok(s.trade_median_6m)}<span className="ml-1 text-caption text-muted">{s.trade_count_6m ?? 0}건</span></td>
+                      <td className="px-2">{formatEok(s.jeonse_new_median_6m)}<span className="ml-1 text-caption text-muted">{s.jeonse_new_count_6m ?? 0}건</span></td>
                       <td className="px-2">{d.ratio == null ? "-" : `${d.ratio.toFixed(0)}%`}</td>
                       <td className="px-2" title={s.peak_price ? `최고가 ${formatEok(s.peak_price)} (${s.peak_date})` : undefined}>
                         <div>{d.peakRatio == null ? "-" : `${d.peakRatio.toFixed(0)}%`}</div>
-                        {s.peak_price && <div className="text-[11px] text-muted">{formatEok(s.peak_price)} · {s.peak_date && shortYm(ymOfDate(s.peak_date))}</div>}
+                        {s.peak_price && <div className="text-caption text-muted">{formatEok(s.peak_price)} · {s.peak_date && shortYm(ymOfDate(s.peak_date))}</div>}
                       </td>
                       <td className="px-3 text-left"><EventBadge s={s} /></td>
                     </tr>
@@ -158,7 +158,7 @@ export default async function WatchPage() {
       )}
 
       {missing.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted" data-testid="fav-missing">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted" data-testid="fav-missing">
           <span>지금은 데이터가 없는 단지 {missing.length}개 (수집 지역에서 빠진 단지 등):</span>
           {missing.map((seq) => (
             <span key={seq} className="mono inline-flex items-center">

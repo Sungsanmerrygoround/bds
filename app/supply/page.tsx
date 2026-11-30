@@ -127,21 +127,21 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
 
         <section className="mb-4 flex flex-col gap-3">
           <div>
-            <h2 className="text-sm font-semibold">입주와 전세가</h2>
-            <p className="mt-0.5 text-xs text-muted">
+            <h2 className="text-body font-semibold">입주와 전세가</h2>
+            <p className="mt-0.5 text-meta text-muted">
               지역별 전용 {DEFAULT_BAND}㎡ 전세 중위가(위, 갱신 제외 신규 계약)와 월별 입주 세대(아래). {REACTION_MIN}세대 이상 입주한 달은 위 칸에 점선으로 표시. 흐린 막대 = 앞으로 입주.
             </p>
           </div>
           <SupplyJeonse months={histMonths} partialFrom={histPartial} nowIdx={histMonths.indexOf(now)} panels={panels} />
           <div className="panel px-4 pb-3 pt-3.5">
-            <h3 className="text-sm font-semibold">대규모 입주 전후 전세 변화</h3>
-            <p className="mb-2 mt-0.5 text-xs text-muted">
+            <h3 className="text-body font-semibold">대규모 입주 전후 전세 변화</h3>
+            <p className="mb-2 mt-0.5 text-meta text-muted">
               입주 {offs(REACTION_BEFORE)}개월 전 평균 → 입주 전월~익월 평균. 새 아파트 전세 계약은 입주 1~2개월 전에 몰려서(계약일 기준) 이 구간을 &apos;입주장&apos;으로 봅니다.
               {groups.length > 1 && <>&apos;지역 흐름 제외&apos;는 같은 기간 다른 지역(그 기간 전세 값이 있는 곳) 평균 변화를 뺀 값입니다.</>}
             </p>
             <div className="overflow-x-auto">
-              <table className="mono w-full min-w-[620px] text-[13px]">
-                <thead className="text-xs text-muted">
+              <table className="mono w-full min-w-[620px] text-meta">
+                <thead className="text-meta text-muted">
                   <tr className="text-right">
                     <th className="py-1 text-left font-normal">입주월</th>
                     <th className="text-left font-normal">지역</th>
@@ -177,8 +177,8 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
 
         <Card title={`공고 ${shownProjects.length}건${shownManual.length > 0 ? ` · 직접 입력 ${shownManual.length}건` : ""}`}>
           <div className="overflow-x-auto">
-            <table className="mono w-full min-w-[640px] text-[13px]">
-              <thead className="text-xs text-muted">
+            <table className="mono w-full min-w-[640px] text-meta">
+              <thead className="text-meta text-muted">
                 <tr className="text-right">
                   <th className="py-1 text-left font-normal">{shownManual.some((m) => m.kind === "이주") ? "입주·이주월" : "입주 예정"}</th>
                   <th className="text-left font-normal">단지</th>
@@ -193,7 +193,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
                     <td className={`py-1.5 text-left ${r.ym < now ? "text-muted" : ""}`}>{formatYm(r.ym)}</td>
                     <td className="text-left font-sans">
                       {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="py-1.5 hover:underline">{r.name}</a> : r.name}
-                      {r.note && <span className="ml-1.5 text-xs text-muted">{r.note}</span>}
+                      {r.note && <span className="ml-1.5 text-meta text-muted">{r.note}</span>}
                     </td>
                     <td className="text-left font-sans text-ink-2">{groupName.get(regionToGroupId.get(r.regionId)!)}</td>
                     <td>{formatCount(r.households)}</td>
@@ -209,7 +209,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-[11px] text-muted">
+          <p className="mt-2 text-caption text-muted">
             공고에 안 잡히는 입주(재건축 조합원분 등)와 재건축·재개발 이주는 DB의 manual_supply 표에 직접 넣으면 차트와 목록에 함께 나옵니다 (README의 &apos;입주 물량 직접 입력&apos;).
           </p>
         </Card>

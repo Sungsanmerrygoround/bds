@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { seriesPaths, spreadLabels, type TimeScale } from "@/lib/chart";
+import { FONT } from "./styles";
 
 // 직접 그리는 SVG 시계열 차트(추이·지역 비교)가 함께 쓰는 부품
 
@@ -32,7 +33,7 @@ export function useWidth() {
  */
 export function axisLayout(w: number) {
   const compact = w < 640;
-  return { compact, L0: compact ? 12 : 10, R0: compact ? 46 : 66, font: compact ? 10 : 11 };
+  return { compact, L0: compact ? 12 : 10, R0: compact ? 50 : 66, font: FONT.caption };
 }
 
 /** 포인터(마우스·터치) 위치로 월을 고르는 핸들러. 세로 스크롤은 막지 않는다. */
@@ -47,7 +48,7 @@ export function pointerSelect(setHover: (i: number | null) => void, L0: number, 
 }
 
 /** 축 위 값 태그 (고정폭 글꼴 기준으로 폭 계산) */
-export function Tag({ x, y, text, bg, fg, font = 11 }: { x: number; y: number; text: string; bg: string; fg: string; font?: number }) {
+export function Tag({ x, y, text, bg, fg, font = FONT.caption }: { x: number; y: number; text: string; bg: string; fg: string; font?: number }) {
   const tw = text.length * font * 0.62 + 12;
   const th = font + 9;
   return (
@@ -84,7 +85,7 @@ export function YearMarks({ ts, height, labels = true }: { ts: TimeScale; height
     <>
       {ts.jans.map((i) => <path key={i} d={`M${fx(ts.X(i))} 0 V${height}`} stroke="var(--year)" />)}
       {labels && ts.yearLabels.map((y) => (
-        <text key={y.i} x={ts.X(y.i) + 6} y={14} className="mono" fontSize={11} fontWeight={600} fill="#c4c8d0">{y.label}</text>
+        <text key={y.i} x={ts.X(y.i) + 6} y={14} className="mono" fontSize={FONT.caption} fontWeight={600} fill="#c4c8d0">{y.label}</text>
       ))}
     </>
   );
@@ -118,15 +119,15 @@ export function XAxis({ ts, w, h, label, layout, height = 26 }: {
 }
 
 /** 선택한 시점의 값 줄 (월·주 이름 + 계열별 값) */
-export const readoutRow = "mono flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2";
+export const readoutRow = "mono flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-meta text-ink-2";
 
 /** 차트 제목 줄: 제목 + 단위(작게) + 오른쪽 내용(주석·범례 등) */
 export function ChartTitle({ title, unit, right }: { title: ReactNode; unit?: ReactNode; right?: ReactNode }) {
   return (
     <div className={`${chartPad} flex flex-wrap items-center justify-between gap-2`}>
-      <h2 className="text-sm font-semibold">
+      <h2 className="text-body font-semibold">
         {title}
-        {unit != null && <> <span className="mono text-xs font-normal text-muted">{unit}</span></>}
+        {unit != null && <> <span className="mono text-meta font-normal text-muted">{unit}</span></>}
       </h2>
       {right}
     </div>

@@ -77,7 +77,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
         }
       >
         <Dimmed className="flex flex-col gap-4">
-          <p className="hidden text-sm text-ink-2 lg:block">
+          <p className="hidden text-body text-ink-2 lg:block">
             지역 비교 · {band == null ? "전체 면적" : AREA_BAND_LABEL[band]} ·{" "}
             <span className="mono">{formatYm(range.from)} – {formatYm(range.to)}</span>
             {mode === "index" && <span className="text-muted"> · 각 지역의 기간 첫 3개월 평균 중위가를 100으로 둔 상대 변화</span>}
@@ -86,7 +86,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
           {hasData ? (
             <CompareCharts months={months} partialFrom={partialFrom} series={series} mode={mode} />
           ) : (
-            <p className="panel py-16 text-center text-sm text-muted">이 조건에 해당하는 거래가 없습니다.</p>
+            <p className="panel py-16 text-center text-body text-muted">이 조건에 해당하는 거래가 없습니다.</p>
           )}
 
           {weeks.length > 1 && (
@@ -102,7 +102,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
           )}
 
           <TableDetails>
-              <table className="mono mt-2 w-full min-w-[720px] text-right text-xs">
+              <table className="mono mt-2 w-full min-w-[720px] text-right text-meta">
                 <thead className="text-muted">
                   <tr>
                     <th rowSpan={2} className="py-1.5 text-left align-bottom font-normal">월</th>

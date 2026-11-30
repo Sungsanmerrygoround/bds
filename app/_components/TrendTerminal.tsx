@@ -4,6 +4,7 @@ import { useState } from "react";
 import { barPath, linearY, niceTicks, timeScale } from "@/lib/chart";
 import { formatEok, longYm, shortYm } from "@/lib/format";
 import { jeonseRatio } from "@/lib/stats";
+import { FONT } from "./styles";
 import {
   axisLayout, chartPad, chartPanel, ChartTitle, Crosshair, fx, GridLines, HoverDot, pointerSelect, readoutRow, SeriesLine, Swatch, Tag,
   useWidth, XAxis, YearMarks, YLabel,
@@ -93,7 +94,7 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
           unit={title}
           right={<ModeToggle mode={mode} onChange={setMode} />}
         />
-        <p className={`${chartPad} mono text-[11px] leading-relaxed text-muted`}>
+        <p className={`${chartPad} mono text-caption leading-relaxed text-muted`}>
           {avg && <>선 = 그달까지 3개월 월별 중위가를 거래 건수로 가중한 평균 · 점 = 그달 중위가 · </>}
           점선 = 신고 기한(30일) 안이라 집계 중 · 색 태그 = 최신 · 회색 태그 = 고른 달
         </p>
@@ -139,7 +140,7 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
                   <path d={`M0 0.5 H${w}`} stroke="var(--axis)" />
                   <GridLines ticks={rt} y={ry} x0={L0} x1={w - R0} />
                   <YearMarks ts={ts} height={RH} labels={false} />
-                  <text x={L0} y={15} fontSize={11} letterSpacing="0.08em" fill="var(--muted)">전세가율</text>
+                  <text x={L0} y={15} fontSize={FONT.caption} letterSpacing="0.08em" fill="var(--muted)">전세가율</text>
                   <SeriesLine values={ratio} x={X} y={ry} base={RH - RB} partial={P} color="var(--series-3)" area="grad-s3" width={1.75} />
                   <Crosshair x={hx} height={RH} />
                   {ratio[h] != null && <HoverDot x={hx} y={ry(ratio[h]!)} color="var(--series-3)" />}
@@ -160,8 +161,8 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
 
       <section className={chartPanel}>
         <div className={`${chartPad} flex flex-wrap items-center justify-between gap-2`}>
-          <h2 className="text-sm font-semibold">월별 거래량</h2>
-          <div className="mono flex gap-4 text-xs text-ink-2">
+          <h2 className="text-body font-semibold">월별 거래량</h2>
+          <div className="mono flex gap-4 text-meta text-ink-2">
             <Swatch color="var(--series-1)" label="매매" value={`${hd.tradeCount}`} />
             <Swatch color="var(--series-2)" label="전세" value={`${hd.jeonseCount}`} />
           </div>
@@ -199,7 +200,7 @@ function MonthDots({ values, x, y, color }: {
 function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   const opts: [Mode, string][] = [["avg", "3개월 평균"], ["month", "월별"]];
   return (
-    <div role="group" aria-label="중위가 표시 방식" className="mono flex rounded-md border border-[var(--axis)] p-0.5 text-[11px]">
+    <div role="group" aria-label="중위가 표시 방식" className="mono flex rounded-md border border-[var(--axis)] p-0.5 text-caption">
       {opts.map(([m, label]) => (
         <button
           key={m}

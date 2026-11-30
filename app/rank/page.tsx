@@ -72,7 +72,7 @@ export default async function RankPage({ searchParams }: PageProps<"/rank">) {
         }
       >
         <Dimmed className="flex flex-col gap-3">
-          <p className="text-sm text-ink-2">
+          <p className="text-body text-ink-2">
             {groupLabel(group)} · {bandText(band)} · <span className="mono">{period}</span> 매매 기준 {ranked.length}개 단지
             {ranked.length > LIMIT && ` 중 상위 ${LIMIT}개`}
             <span className="text-muted"> · 1년 변동은 최근 3개월과 1년 전 같은 3개월 중위가 비교(양쪽 2건 이상) · 최고가는 {formatYm(DATA_START)} 이후
@@ -81,8 +81,8 @@ export default async function RankPage({ searchParams }: PageProps<"/rank">) {
               {band == null && " — 전체 면적에서는 매매와 전세의 면적 구성이 달라 어긋날 수 있으니 면적을 골라 보세요"}</span>
           </p>
           <div className="panel overflow-x-auto">
-            <table className="mono w-full min-w-[1040px] text-[13px]">
-              <thead className="text-xs text-muted">
+            <table className="mono w-full min-w-[1040px] text-meta">
+              <thead className="text-meta text-muted">
                 <tr className="text-right">
                   <th className="w-10 px-2 py-2 text-left font-normal">#</th>
                   <th className="text-left font-normal">단지</th>
@@ -123,7 +123,7 @@ export default async function RankPage({ searchParams }: PageProps<"/rank">) {
                         </span>
                         <span className="w-12">{r.peakRatio.toFixed(0)}%</span>
                       </div>
-                      <div className="text-[11px] text-muted">{formatEok(r.peak_price)} · {shortYm(ymOfDate(r.peak_date))}</div>
+                      <div className="text-caption text-muted">{formatEok(r.peak_price)} · {shortYm(ymOfDate(r.peak_date))}</div>
                     </td>
                   </tr>
                 ))}

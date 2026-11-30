@@ -86,7 +86,7 @@ export function CompareCharts({ months, partialFrom, series, mode, labels = REGI
   );
   // 선택한 달의 지역별 값: 넓은 화면은 한 줄, 좁은 화면은 2열 표
   const readout = (value: (s: CompareSeries) => string, extra?: ReactNode) => (
-    <div className={`${chartPad} mono flex min-h-6 flex-col gap-1.5 text-xs text-ink-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4`}>
+    <div className={`${chartPad} mono flex min-h-6 flex-col gap-1.5 text-meta text-ink-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4`}>
       <div className="flex items-center justify-between gap-3">{monthLabel}{extra && <span className="sm:hidden">{extra}</span>}</div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:flex sm:flex-wrap sm:gap-x-4">
         {shown.map((s) => <Swatch key={s.id} color={s.color} label={s.name} value={value(s)} />)}
@@ -99,7 +99,7 @@ export function CompareCharts({ months, partialFrom, series, mode, labels = REGI
     <>
       <section className={chartPanel}>
         <ChartTitle title={labels.price} unit={mode === "price" ? "억 원" : "지수 · 기간 첫 3개월 평균 = 100"}
-          right={<span className="mono text-[11px] text-muted">점선 = 신고 기한(30일) 안이라 집계 중</span>} />
+          right={<span className="mono text-caption text-muted">점선 = 신고 기한(30일) 안이라 집계 중</span>} />
 
         <div role="group" aria-label={`표시할 ${labels.noun}`} className={`${chartPad} flex gap-1.5 overflow-x-auto sm:flex-wrap`}>
           {series.map((s) => {
@@ -110,7 +110,7 @@ export function CompareCharts({ months, partialFrom, series, mode, labels = REGI
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(s.id)}
-                className={`flex min-h-11 shrink-0 items-center gap-2 rounded border px-3 text-sm sm:min-h-9 ${on ? "border-line bg-surface-2 text-ink" : "border-transparent text-muted line-through"}`}
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded border px-3 text-body sm:min-h-9 ${on ? "border-line bg-surface-2 text-ink" : "border-transparent text-muted line-through"}`}
               >
                 <span className="inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: on ? s.color : "var(--axis)" }} />
                 {s.name}

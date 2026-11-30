@@ -52,6 +52,19 @@
   --color-s1: var(--series-1);
   --color-s2: var(--series-2);
   --color-s3: var(--series-3);
+  /* 글자 크기 6단계. Tailwind 기본 크기(text-sm 등)는 지워서 이 단계 밖 크기가 생기지 않게 한다.
+     차트 SVG는 같은 값을 styles.ts FONT로 쓴다 (styles.test.ts가 둘이 같은지 검사) */
+  --text-*: initial;
+  --text-caption: 11px; /* 축·태그·작은 대문자 라벨 */
+  --text-caption--line-height: 1.45;
+  --text-meta: 13px; /* 보조 글: 수집 시각, 각주, 증감, 신고가 띠 */
+  --text-meta--line-height: 1.4;
+  --text-body: 15px; /* 본문·표·탭·입력칸 */
+  --text-body--line-height: 1.45;
+  --text-title: 18px; /* 화면·단지 제목, 작은 통계 값 */
+  --text-title--line-height: 1.35;
+  --text-stat: 28px; /* 통계 카드 값 */
+  --text-hero: 40px; /* 모바일 추이 대표 값 */
   --font-sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains), "Pretendard Variable", Pretendard, ui-monospace, monospace;
 }
@@ -59,6 +72,9 @@
 body {
   background: var(--page);
   color: var(--ink);
+  /* 크기를 따로 주지 않은 글도 본문 단계로 (브라우저 기본 16px 대신) */
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
 }
 
 /* 숫자: 고정폭 + 자리 맞춤 */
@@ -98,7 +114,7 @@ body {
 
 /* 작은 대문자 라벨 */
 .cap {
-  font-size: 11px;
+  font-size: var(--text-caption);
   letter-spacing: 0.08em;
   color: var(--muted);
   text-transform: uppercase;

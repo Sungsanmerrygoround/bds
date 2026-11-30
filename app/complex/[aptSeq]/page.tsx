@@ -88,23 +88,23 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
 
   return (
     <FilterScope>
-      <Link href="/complex" className="py-1.5 text-sm text-ink-2 hover:underline">← 단지 목록</Link>
+      <Link href="/complex" className="py-1.5 text-body text-ink-2 hover:underline">← 단지 목록</Link>
       <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1">
-        <h1 className="text-xl font-semibold">{complex.apt_nm}</h1>
+        <h1 className="text-title font-semibold">{complex.apt_nm}</h1>
         <FavButton aptSeq={complex.apt_seq} on={favs.includes(complex.apt_seq)} name={complex.apt_nm} size="lg" />
         <Link href={`/complex/compare?ids=${encodeURIComponent(complex.apt_seq)}`} className={`ml-auto ${outlineLinkCls}`}>
           다른 단지와 비교
         </Link>
       </div>
-      <p className={`text-sm text-ink-2 ${info ? "" : "mb-4"}`}>
+      <p className={`text-body text-ink-2 ${info ? "" : "mb-4"}`}>
         {complex.regions.sigungu_name} {complex.umd_nm} {complex.jibun}
         {complex.road_nm && ` · ${complex.road_nm}`}
         {complex.build_year && ` · ${complex.build_year}년 준공`}
       </p>
       {info && (
-        <p className="mb-4 mt-0.5 text-sm text-ink-2" data-testid="complex-facts">
+        <p className="mb-4 mt-0.5 text-body text-ink-2" data-testid="complex-facts">
           {complexFacts(info).join(" · ")}
-          <span className="ml-1.5 text-xs text-muted">K-apt{info.kapt_name && info.kapt_name !== complex.apt_nm ? ` ‘${info.kapt_name}’` : ""}</span>
+          <span className="ml-1.5 text-meta text-muted">K-apt{info.kapt_name && info.kapt_name !== complex.apt_nm ? ` ‘${info.kapt_name}’` : ""}</span>
         </p>
       )}
 
@@ -146,7 +146,7 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
           right={<Legend items={[{ color: "var(--series-1)", label: "매매" }, { color: "var(--series-2)", label: "전세" }, { color: "var(--series-2)", label: "전세 갱신", hollow: true }, { color: "var(--series-1)", label: "직거래", hollow: true }]} />}
         >
           {tradeDots.length + jeonseDots.length === 0 ? (
-            <p className="py-16 text-center text-sm text-muted">이 기간에 거래가 없습니다.</p>
+            <p className="py-16 text-center text-body text-muted">이 기간에 거래가 없습니다.</p>
           ) : (
             <DealScatter trades={tradeDots} jeonse={jeonseDots} from={range.from} to={range.to} />
           )}
@@ -162,8 +162,8 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
               ].filter(Boolean).join(" · ") || undefined
             }
           >
-            <table className="mono w-full text-[13px]">
-              <thead className="text-xs text-muted">
+            <table className="mono w-full text-meta">
+              <thead className="text-meta text-muted">
                 <tr className="text-right">
                   <th className="py-1 text-left font-normal">계약일</th>
                   <th className="font-normal">전용</th>
@@ -199,8 +199,8 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
           </Card>
 
           <Card title={`전월세 ${rt.length}건`} subtitle={rt.length > TABLE_ROWS ? `최근 ${TABLE_ROWS}건` : undefined}>
-            <table className="mono w-full text-[13px]">
-              <thead className="text-xs text-muted">
+            <table className="mono w-full text-meta">
+              <thead className="text-meta text-muted">
                 <tr className="text-right">
                   <th className="py-1 text-left font-normal">계약일</th>
                   <th className="font-normal">전용</th>

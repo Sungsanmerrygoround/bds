@@ -18,7 +18,7 @@ export default async function ComplexSearchPage({ searchParams }: PageProps<"/co
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">단지</h1>
+        <h1 className="text-title font-semibold">단지</h1>
         <Link href="/complex/compare" className={outlineLinkCls}>단지 비교</Link>
       </div>
       <form className="panel mb-4 flex flex-wrap items-end gap-3 px-4 py-3" action="/complex">
@@ -33,15 +33,15 @@ export default async function ComplexSearchPage({ searchParams }: PageProps<"/co
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </label>
-        <button className="min-h-10 rounded bg-s1 px-4 text-sm font-semibold text-page">검색</button>
+        <button className="min-h-10 rounded bg-s1 px-4 text-body font-semibold text-page">검색</button>
       </form>
 
-      <p className="mb-2 text-sm text-ink-2">
+      <p className="mb-2 text-body text-ink-2">
         {q ? `'${q}' 검색 결과` : "최근 12개월 매매가 많은 순"} {rows.length}개{rows.length >= 100 && " (상위 100개)"}
       </p>
       <div className="panel overflow-x-auto">
-        <table className="mono w-full min-w-[560px] text-[13px]">
-          <thead className="text-xs text-muted">
+        <table className="mono w-full min-w-[560px] text-meta">
+          <thead className="text-meta text-muted">
             <tr className="text-right">
               <th className="px-3 py-2 text-left font-normal">단지</th>
               <th className="px-3 text-left font-normal">위치</th>

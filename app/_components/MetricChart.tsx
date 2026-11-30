@@ -64,7 +64,7 @@ export function MetricChart({ title, unit, note, months, partialFrom, partialLab
 
   return (
     <section className={chartPanel}>
-      <ChartTitle title={title} unit={unit} right={note && <span className="text-[11px] text-muted">{note}</span>} />
+      <ChartTitle title={title} unit={unit} right={note && <span className="text-caption text-muted">{note}</span>} />
       <div className={`${chartPad} ${readoutRow}`}>
         <span className="font-semibold text-ink">
           {longYm(months[h])}
@@ -87,9 +87,9 @@ export function MetricChart({ title, unit, note, months, partialFrom, partialLab
             <XAxis ts={ts} w={w} h={h} label={shortYm(months[h])} layout={layout} height={XH} />
           </>
         )}
-        {all.length === 0 && <p className="py-12 text-center text-sm text-muted">표시할 값이 없습니다.</p>}
+        {all.length === 0 && <p className="py-12 text-center text-body text-muted">표시할 값이 없습니다.</p>}
       </div>
-      {children && <div className={`${chartPad} text-xs text-muted`}>{children}</div>}
+      {children && <div className={`${chartPad} text-meta text-muted`}>{children}</div>}
     </section>
   );
 }

@@ -60,11 +60,11 @@ export async function WeeklyIndexPanel({ group, from, to }: { group: RegionGroup
 
       <div className="panel overflow-x-auto px-4 py-3">
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">주간 지수 변동 <span className="mono text-xs font-normal text-muted">{lastWeek} 주 기준</span></h2>
-          {group.regions.length > 1 && <span className="text-[11px] text-muted">부동산원 지수는 구 전체 기준이라 실거래 집계의 법정동 제외(창곡동 등)는 반영되지 않습니다.</span>}
+          <h2 className="text-body font-semibold">주간 지수 변동 <span className="mono text-meta font-normal text-muted">{lastWeek} 주 기준</span></h2>
+          {group.regions.length > 1 && <span className="text-caption text-muted">부동산원 지수는 구 전체 기준이라 실거래 집계의 법정동 제외(창곡동 등)는 반영되지 않습니다.</span>}
         </div>
-        <table className="mono w-full text-right text-[13px]">
-          <thead className="text-xs text-muted">
+        <table className="mono w-full text-right text-meta">
+          <thead className="text-meta text-muted">
             <tr>
               <th className="py-1 text-left font-normal">지수</th>
               <th className="font-normal">지수 값</th>
@@ -90,7 +90,7 @@ export async function WeeklyIndexPanel({ group, from, to }: { group: RegionGroup
       </div>
 
       <TableDetails summary={`주간 지수 표로 보기 (최근 ${TABLE_WEEKS}주)`}>
-          <table className="mono mt-2 w-full min-w-[560px] text-right text-xs">
+          <table className="mono mt-2 w-full min-w-[560px] text-right text-meta">
             <thead className="text-muted">
               <tr>
                 <th className="py-1.5 text-left font-normal">주</th>

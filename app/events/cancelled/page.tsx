@@ -67,13 +67,13 @@ export default async function CancelledPage({ searchParams }: PageProps<"/events
           <Stat label="해제 전 더 높은 거래가 뒤따름" value={String(followed)} unit="건" sub="같은 단지·면적에서 직전 최고가를 넘는 거래" />
         </div>
 
-        <p className="mb-2 text-sm text-ink-2">
+        <p className="mb-2 text-body text-ink-2">
           {rows.length}건{!showAll && " (계약 당시 신고가였던 해제 거래)"}
           {fetched.length >= CANCELLED_LIMIT && <span className="text-muted"> — 최근 해제 {CANCELLED_LIMIT}건 안에서 집계했습니다. 기간이나 지역을 좁혀 보세요.</span>}
         </p>
         <div className="panel overflow-x-auto">
-          <table className="mono w-full min-w-[900px] text-[13px]">
-            <thead className="text-xs text-muted">
+          <table className="mono w-full min-w-[900px] text-meta">
+            <thead className="text-meta text-muted">
               <tr className="text-right">
                 <th className="px-3 py-2 text-left font-normal">해제일</th>
                 <th className="px-3 text-left font-normal">계약일</th>
@@ -95,7 +95,7 @@ export default async function CancelledPage({ searchParams }: PageProps<"/events
                     <td className="whitespace-nowrap px-3 py-2 text-left">{t.cancel_date}</td>
                     <td className="whitespace-nowrap px-3 text-left text-ink-2">
                       {t.deal_date}
-                      <span className="ml-1.5 text-[11px] text-muted">{daysBetween(t.deal_date, t.cancel_date)}일 뒤 해제</span>
+                      <span className="ml-1.5 text-caption text-muted">{daysBetween(t.deal_date, t.cancel_date)}일 뒤 해제</span>
                     </td>
                     <td className="px-3 text-left font-sans">
                       <ComplexLink aptSeq={t.apt_seq} name={t.apt_nm} where={`${t.sigungu_name} ${t.umd_nm ?? ""}`} area={t.area_type} />
@@ -109,7 +109,7 @@ export default async function CancelledPage({ searchParams }: PageProps<"/events
                     <td className="px-3 font-medium">{formatEok(t.price_man)}</td>
                     <td className="px-3 text-ink-2">
                       {formatEok(t.prev_max)}
-                      {t.prev_count > 0 && <span className="ml-1 text-xs text-muted">{t.prev_count}건</span>}
+                      {t.prev_count > 0 && <span className="ml-1 text-meta text-muted">{t.prev_count}건</span>}
                     </td>
                     <td className={`px-3 ${over == null ? "" : over > 0 ? "text-up" : "text-down"}`}>{formatPct(over)}</td>
                     <td className="px-3 text-ink-2">

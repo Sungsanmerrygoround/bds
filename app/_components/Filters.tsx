@@ -96,7 +96,7 @@ export function RailLayout({ rail, summary, children }: { rail: ReactNode; summa
       <div className="-mx-4 -mt-1 flex items-center gap-2 overflow-x-auto border-b border-line px-3 pb-3 sm:-mx-6 sm:px-5 lg:hidden">
         {summary.map((s) => (
           <button key={s} type="button" onClick={() => setOpen(true)} className={chipCls}>
-            {s} <span className="text-[10px] text-muted" aria-hidden="true">▼</span>
+            {s} <span className="text-caption text-muted" aria-hidden="true">▼</span>
           </button>
         ))}
         <button type="button" onClick={() => setOpen(true)} aria-label="보기 설정 열기" className={`${chipCls} ml-auto w-11 shrink-0 justify-center !px-0`}>
@@ -121,7 +121,7 @@ export function RailLayout({ rail, summary, children }: { rail: ReactNode; summa
         <div className="flex flex-col lg:hidden">
           <span className="mx-auto mb-1 h-1 w-9 rounded-full bg-tag" aria-hidden="true" />
           <div className="flex items-center justify-between">
-            <h2 className="text-[17px] font-semibold">보기 설정</h2>
+            <h2 className="text-title font-semibold">보기 설정</h2>
             <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="닫기" className="flex h-11 w-11 items-center justify-center text-ink-2">
               <svg width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 3 L13 13 M13 3 L3 13" /></svg>
             </button>
@@ -129,7 +129,7 @@ export function RailLayout({ rail, summary, children }: { rail: ReactNode; summa
         </div>
         {rail}
         <div className="sticky bottom-0 -mx-4 border-t border-line bg-surface px-4 pb-6 pt-3 lg:hidden">
-          <button type="button" onClick={() => setOpen(false)} className="min-h-12 w-full rounded-lg bg-s1 text-[15px] font-bold text-page">
+          <button type="button" onClick={() => setOpen(false)} className="min-h-12 w-full rounded-lg bg-s1 text-body font-bold text-page">
             완료
           </button>
         </div>
@@ -140,13 +140,13 @@ export function RailLayout({ rail, summary, children }: { rail: ReactNode; summa
   );
 }
 
-const chipCls = "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-sm text-ink";
+const chipCls = "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-body text-ink";
 
 /** 모바일(시트 안)에서의 열 수 */
 const COLS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" } as const;
 
 const optCls = (on: boolean) =>
-  `flex min-h-11 items-center justify-between gap-2 rounded border px-2.5 text-left text-sm lg:min-h-10 lg:border-0 ${
+  `flex min-h-11 items-center justify-between gap-2 rounded border px-2.5 text-left text-body lg:min-h-10 lg:border-0 ${
     on
       ? "border-s1 bg-surface-2 text-ink lg:shadow-[inset_2px_0_0_var(--series-1)]"
       : "border-line text-ink-2 hover:bg-wash"
@@ -182,7 +182,7 @@ export function OptionList({ label, param, value, options, cols = 3 }: {
         >
           {o.label}
           {/* 시트의 좁은 격자(3열 이상)에서는 부가 설명을 숨긴다 */}
-          {o.aside && <span className={`mono text-[11px] text-muted ${cols >= 3 ? "hidden lg:inline" : ""}`}>{o.aside}</span>}
+          {o.aside && <span className={`mono text-caption text-muted ${cols >= 3 ? "hidden lg:inline" : ""}`}>{o.aside}</span>}
         </button>
       ))}
     </OptionGrid>
@@ -251,7 +251,7 @@ export function RangeList({ rangeKey, from, to, max }: RangeProps) {
               }}
             >
               {p.label}
-              {on && <span className="mono hidden text-[11px] text-muted lg:inline">{span}</span>}
+              {on && <span className="mono hidden text-caption text-muted lg:inline">{span}</span>}
             </button>
           );
         })}
@@ -260,7 +260,7 @@ export function RangeList({ rangeKey, from, to, max }: RangeProps) {
           setOpened(true);
         }}>
           직접 지정
-          {custom && activeKey === "custom" && <span className="mono hidden text-[11px] text-muted lg:inline">{span}</span>}
+          {custom && activeKey === "custom" && <span className="mono hidden text-caption text-muted lg:inline">{span}</span>}
         </button>
       </OptionGrid>
       {custom && (
@@ -271,21 +271,21 @@ export function RangeList({ rangeKey, from, to, max }: RangeProps) {
             if (f && t && f <= t) navigate({ range: null, from: inputToYm(f), to: inputToYm(t) });
           }}
         >
-          <label className="flex flex-col gap-1 text-xs text-muted">
+          <label className="flex flex-col gap-1 text-meta text-muted">
             시작 월
             <input type="month" value={f} max={ymToInput(max)} onChange={(e) => {
               setF(e.target.value);
               setTyped(true);
             }} className={inputCls} />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
+          <label className="flex flex-col gap-1 text-meta text-muted">
             끝 월
             <input type="month" value={t} max={ymToInput(max)} onChange={(e) => {
               setT(e.target.value);
               setTyped(true);
             }} className={inputCls} />
           </label>
-          <button type="submit" disabled={!f || !t || f > t} className="col-span-2 min-h-10 rounded bg-s1 text-sm font-semibold text-page disabled:opacity-40 lg:col-span-1">
+          <button type="submit" disabled={!f || !t || f > t} className="col-span-2 min-h-10 rounded bg-s1 text-body font-semibold text-page disabled:opacity-40 lg:col-span-1">
             적용
           </button>
         </form>
@@ -322,7 +322,7 @@ export function ParamSelect({ label, param, value, options }: {
 export function ParamToggle({ label, param, checked }: { label: string; param: string; checked: boolean }) {
   const { setParams, valueOf } = useFilters();
   return (
-    <label className="flex min-h-10 items-center gap-2 text-sm text-ink-2">
+    <label className="flex min-h-10 items-center gap-2 text-body text-ink-2">
       <input
         type="checkbox"
         checked={valueOf(param, checked ? "1" : null) === "1"}

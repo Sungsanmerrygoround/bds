@@ -62,15 +62,15 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
       </FilterBar>
 
       <Dimmed>
-        <p className="mb-2 text-sm text-ink-2">
+        <p className="mb-2 text-body text-ink-2">
           {total}건 (신고가 {counts.highs} · 하락 {counts.drops})
           {counts.unreg > 0 && <span className="text-warn"> · 미등기 {counts.unreg}건</span>}
           {counts.unreg > 0 && <span className="text-muted"> (계약 후 {UNREGISTERED_DAYS}일이 지나도 등기 정보 없음 — 잔금이 긴 정상 거래일 수도 있습니다)</span>}
           {pages > 1 && <span className="text-muted"> · {page * EVENT_PAGE + 1}~{page * EVENT_PAGE + events.length}번째</span>}
         </p>
         <div className="panel overflow-x-auto">
-          <table className="mono w-full min-w-[760px] text-[13px]">
-            <thead className="text-xs text-muted">
+          <table className="mono w-full min-w-[760px] text-meta">
+            <thead className="text-meta text-muted">
               <tr className="text-right">
                 <th className="px-3 py-2 text-left font-normal">계약일</th>
                 <th className="px-3 text-left font-normal">유형</th>
@@ -102,7 +102,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
                   <td className="px-3 font-medium">{formatEok(e.price_man)}</td>
                   <td className="px-3 text-ink-2">
                     {formatEok(e.ref_price_man)}
-                    <span className="ml-1 text-xs text-muted">{e.type === "NEW_HIGH" ? "최고" : "중위"}</span>
+                    <span className="ml-1 text-meta text-muted">{e.type === "NEW_HIGH" ? "최고" : "중위"}</span>
                   </td>
                   <td className={`px-3 ${e.type === "NEW_HIGH" ? "text-up" : "text-down"}`}>{formatPct(e.change_pct)}</td>
                   <td className="px-3 text-ink-2">{e.ref_sample_count}건</td>

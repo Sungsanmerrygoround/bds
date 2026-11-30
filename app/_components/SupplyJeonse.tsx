@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { barPath, linearY, niceTicks, seriesPaths, timeScale } from "@/lib/chart";
 import { formatCount, formatEok, formatHouseholds, longYm, shortYm } from "@/lib/format";
+import { FONT } from "./styles";
 import { axisLayout, chartPad, Crosshair, fx, GridLines, HoverDot, pointerSelect, readoutRow, Swatch, useWidth, XAxis, YearMarks, YLabel } from "./chartKit";
 
 // 지역별 '입주 세대(막대) + 전세 중위가(선)'. 단위가 달라 한 축에 겹치지 않고 위아래 두 칸으로 나눈다.
@@ -73,7 +74,7 @@ function Panel({ p, months, partialFrom, nowIdx, h, setHover }: {
   return (
     <section className="panel -mx-4 flex flex-col gap-1.5 rounded-none border-x-0 pb-2 pt-3 sm:mx-0 sm:rounded-md sm:border-x sm:px-3">
       <div className={`${chartPad} ${readoutRow}`}>
-        <span className="font-sans text-sm font-semibold text-ink">{p.name}</span>
+        <span className="font-sans text-body font-semibold text-ink">{p.name}</span>
         <span className="font-semibold text-ink">{longYm(months[h])}</span>
         <Swatch color="var(--series-2)" label="전세 중위" value={formatEok(p.jeonse[h])} />
         <Swatch color={p.color} label="입주" value={formatHouseholds(p.supply[h])} />
@@ -96,12 +97,12 @@ function Panel({ p, months, partialFrom, nowIdx, h, setHover }: {
             </svg>
             <svg width={w} height={BH} className="block" aria-hidden="true" {...pointer}>
               <path d={`M0 0.5 H${w}`} stroke="var(--axis)" />
-              <text x={L0} y={16} fontSize={10} fill="var(--muted)">입주 세대</text>
+              <text x={L0} y={16} fontSize={FONT.caption} fill="var(--muted)">입주 세대</text>
               <path d={bars} fill={p.color} />
               <path d={future} fill={p.color} fillOpacity={0.4} />
               <Crosshair x={hx} height={BH} />
               <path d={`M${L0} ${BH - BB + 0.5} H${w - R0}`} stroke="var(--axis)" />
-              <text x={w - R0 + 6} y={by(bt[bt.length - 1]) + 9} className="mono" fontSize={10} fill="var(--muted)">{formatCount(bt[bt.length - 1])}</text>
+              <text x={w - R0 + 6} y={by(bt[bt.length - 1]) + 9} className="mono" fontSize={FONT.caption} fill="var(--muted)">{formatCount(bt[bt.length - 1])}</text>
             </svg>
             <XAxis ts={ts} w={w} h={h} label={shortYm(months[h])} layout={layout} height={XH} />
           </>

@@ -21,7 +21,7 @@ export function NavLinks() {
   const path = usePathname();
   const ref = useScrollFade<HTMLElement>();
   return (
-    <nav ref={ref} aria-label="주요 화면" className="scroll-row -mx-4 flex w-[calc(100%+2rem)] gap-1 px-2 text-sm sm:mx-0 sm:w-auto sm:px-0">
+    <nav ref={ref} aria-label="주요 화면" className="scroll-row -mx-4 flex w-[calc(100%+2rem)] gap-1 px-2 text-body sm:mx-0 sm:w-auto sm:px-0">
       {LINKS.map((l) => {
         const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
         return (

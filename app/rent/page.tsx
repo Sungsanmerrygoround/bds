@@ -60,7 +60,7 @@ export default async function RentPage({ searchParams }: PageProps<"/rent">) {
         }
       >
         <Dimmed className="flex flex-col gap-4">
-          <p className="text-sm text-ink-2">
+          <p className="text-body text-ink-2">
             {where} · <span className="mono">{formatYm(range.from)} – {formatYm(range.to)}</span>
             <span className="text-muted"> · 월세 = 월세가 1만원 이상인 전월세 계약(반전세 포함). 비중·전환율은 갱신 계약 제외.</span>
           </p>
@@ -103,7 +103,7 @@ export default async function RentPage({ searchParams }: PageProps<"/rent">) {
           </MetricChart>
 
           <TableDetails>
-              <table className="mono mt-2 w-full min-w-[760px] text-right text-xs">
+              <table className="mono mt-2 w-full min-w-[760px] text-right text-meta">
                 <thead className="text-muted">
                   <tr>
                     <th className="py-1.5 text-left font-normal">월</th>

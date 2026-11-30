@@ -9,7 +9,7 @@ const TABS = [
 
 export function EventTabs({ active }: { active: (typeof TABS)[number]["href"] }) {
   return (
-    <nav aria-label="거래 목록 종류" className="mb-3 flex gap-1 text-sm">
+    <nav aria-label="거래 목록 종류" className="mb-3 flex gap-1 text-body">
       {TABS.map((t) => (
         <Link
           key={t.href}

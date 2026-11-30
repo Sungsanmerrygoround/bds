@@ -26,11 +26,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <GradientDefs />
         <header className="border-b border-line">
           <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-7 px-4 sm:min-h-[60px] sm:flex-nowrap sm:px-6">
-            <Link href="/" className="mono flex min-h-[52px] items-center gap-2.5 text-base font-semibold tracking-wider">
+            <Link href="/" className="mono flex min-h-[52px] items-center gap-2.5 text-body font-semibold tracking-wider">
               <span className="h-2.5 w-2.5 rounded-[2px] bg-s1" />
               BDS
             </Link>
-            <div className={`mono ml-auto flex items-center gap-2 text-xs sm:order-2 ${stale ? "text-warn" : "text-ink-2"}`}>
+            <div className={`mono ml-auto flex items-center gap-2 text-meta sm:order-2 ${stale ? "text-warn" : "text-ink-2"}`}>
               {stale ? (
                 <svg width="14" height="14" aria-hidden="true"><path d="M7 2 L12.5 12 H1.5 Z M7 6 V8.5 M7 10.2 V10.4" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
               ) : (
@@ -48,7 +48,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         {ticker.length > 0 && <Ticker rows={ticker} />}
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6">{children}</main>
-        <footer className="mx-auto w-full max-w-[1400px] px-4 pb-6 text-xs text-muted sm:px-6">
+        <footer className="mx-auto w-full max-w-[1400px] px-4 pb-6 text-meta text-muted sm:px-6">
           출처: 국토교통부 실거래가 공개시스템, 한국부동산원 청약홈·R-ONE(주간 아파트 가격지수), 한국은행 경제통계시스템(ECOS),
           공동주택관리정보시스템(K-apt). 전용 55㎡ 미만 제외, 가격은 해제·정정 거래를 뺀 값.
         </footer>
@@ -73,7 +73,7 @@ function Ticker({ rows }: { rows: TickerRow[] }) {
           <Link
             key={r.id}
             href={`/complex/${encodeURIComponent(r.apt_seq)}?area=${r.area_type}`}
-            className="flex shrink-0 items-center text-[13px] hover:underline"
+            className="flex shrink-0 items-center text-meta hover:underline"
           >
             <span className="flex items-baseline gap-2">
               <span className="text-ink">{r.complexes.apt_nm}</span>

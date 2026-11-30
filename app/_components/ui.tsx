@@ -13,7 +13,7 @@ export function ComplexLink({ aptSeq, name, where, area, fav }: { aptSeq: string
     <>
       {/* 인라인 링크의 위아래 여백은 줄 높이를 바꾸지 않고 터치 영역만 24px 이상으로 넓힌다 (WCAG 2.5.8) */}
       <Link href={`/complex/${encodeURIComponent(aptSeq)}${area == null ? "" : `?area=${area}`}`} className="py-1.5 font-medium hover:underline">{name}</Link>
-      {where != null && <span className="ml-1.5 text-xs text-muted">{where}</span>}
+      {where != null && <span className="ml-1.5 text-meta text-muted">{where}</span>}
     </>
   );
   if (fav == null) return link;
@@ -29,8 +29,8 @@ export function ComplexLink({ aptSeq, name, where, area, fav }: { aptSeq: string
 export function PageHeader({ title, children, gap = "mb-4" }: { title: string; children: ReactNode; gap?: "mb-3" | "mb-4" }) {
   return (
     <>
-      <h1 className="mb-1 text-2xl font-semibold">{title}</h1>
-      <p className={`${gap} text-sm text-ink-2`}>{children}</p>
+      <h1 className="mb-1 text-title font-semibold">{title}</h1>
+      <p className={`${gap} text-body text-ink-2`}>{children}</p>
     </>
   );
 }
@@ -48,11 +48,11 @@ export function MonthLabel({ ym, partial }: { ym: string; partial: boolean }) {
 /** 목록 쪽 넘김: hrefOf(i)는 i번째(0부터) 쪽 주소. 한 쪽뿐이면 그리지 않는다 */
 export function Pager({ page, pages, hrefOf }: { page: number; pages: number; hrefOf: (i: number) => string }) {
   if (pages <= 1) return null;
-  const btn = "flex min-h-10 items-center rounded border border-line px-3 text-sm";
+  const btn = "flex min-h-10 items-center rounded border border-line px-3 text-body";
   return (
     <nav aria-label="쪽 넘김" className="mt-3 flex items-center justify-center gap-2">
       {page > 0 ? <Link href={hrefOf(page - 1)} className={`${btn} text-ink-2 hover:bg-wash`}>← 이전</Link> : <span className={`${btn} text-muted opacity-50`}>← 이전</span>}
-      <span className="mono px-2 text-sm text-ink-2">{page + 1} / {pages}</span>
+      <span className="mono px-2 text-body text-ink-2">{page + 1} / {pages}</span>
       {page < pages - 1 ? <Link href={hrefOf(page + 1)} className={`${btn} text-ink-2 hover:bg-wash`}>다음 →</Link> : <span className={`${btn} text-muted opacity-50`}>다음 →</span>}
     </nav>
   );
@@ -61,7 +61,7 @@ export function Pager({ page, pages, hrefOf }: { page: number; pages: number; hr
 /** 차트 아래 접어 둔 표 */
 export function TableDetails({ summary = "표로 보기", children }: { summary?: string; children: ReactNode }) {
   return (
-    <details className="panel px-4 py-3 text-sm">
+    <details className="panel px-4 py-3 text-body">
       <summary className="flex min-h-8 cursor-pointer items-center text-ink-2">{summary}</summary>
       <div className="overflow-x-auto">{children}</div>
     </details>
@@ -73,8 +73,8 @@ export function Card({ title, subtitle, right, children }: { title: ReactNode; s
     <section className="panel mb-4 px-4 pb-3 pt-3.5">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+          <h2 className="text-body font-semibold">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-meta text-muted">{subtitle}</p>}
         </div>
         {right}
       </div>
@@ -97,11 +97,11 @@ export function Stat({ label, value, unit, sub, subTone, children }: {
   return (
     <div className="panel flex min-w-0 flex-col gap-1 px-4 pb-3 pt-3.5">
       <div className="cap truncate">{label}</div>
-      <div className="mono text-[28px] font-semibold leading-tight">
+      <div className="mono text-stat font-semibold leading-tight">
         {value}
-        {unit && <span className="text-[15px] text-ink-2">{unit}</span>}
+        {unit && <span className="text-body text-ink-2">{unit}</span>}
       </div>
-      {sub && <div className={`mono text-xs ${toneText[subTone ?? "muted"]}`}>{sub}</div>}
+      {sub && <div className={`mono text-meta ${toneText[subTone ?? "muted"]}`}>{sub}</div>}
       {children && <div className="mt-1.5">{children}</div>}
     </div>
   );
@@ -109,7 +109,7 @@ export function Stat({ label, value, unit, sub, subTone, children }: {
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "up" | "down" | "warn" | "neutral" }) {
   const cls = { up: "text-up border-up/40", down: "text-down border-down/40", warn: "text-warn border-warn/40", neutral: "text-ink-2 border-line" }[tone];
-  return <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 font-sans text-xs ${cls}`}>{children}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded border px-1.5 py-0.5 font-sans text-meta ${cls}`}>{children}</span>;
 }
 
 /** 지표 카드용 스파크라인 (서버에서 SVG로 그림). 마지막 partial개는 점선. */

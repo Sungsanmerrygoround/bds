@@ -79,44 +79,44 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
 
   return (
     <FilterScope>
-      <Link href="/complex" className="py-1.5 text-sm text-ink-2 hover:underline">← 단지</Link>
-      <h1 className="mb-3 mt-2 text-xl font-semibold">단지 비교</h1>
+      <Link href="/complex" className="py-1.5 text-body text-ink-2 hover:underline">← 단지</Link>
+      <h1 className="mb-3 mt-2 text-title font-semibold">단지 비교</h1>
 
       <section className="panel mb-4 flex flex-col gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="cap mr-1">비교 중 {valid.length}/{MAX}</span>
           {rows.map((r, i) => (
-            <span key={r.id} className="flex min-h-9 items-center gap-2 rounded border border-line bg-surface-2 pl-3 text-sm">
+            <span key={r.id} className="flex min-h-9 items-center gap-2 rounded border border-line bg-surface-2 pl-3 text-body">
               <span className="inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: groupColor(i) }} />
               <Link href={`/complex/${encodeURIComponent(r.id)}`} className="hover:underline">{r.c.apt_nm}</Link>
               <Link href={keep(valid.filter((x) => x !== r.id))} aria-label={`${r.c.apt_nm} 빼기`} className="flex h-9 w-9 items-center justify-center text-muted hover:text-ink">✕</Link>
             </span>
           ))}
-          {valid.length === 0 && <span className="text-sm text-muted">아래에서 단지를 검색해 추가하세요.</span>}
+          {valid.length === 0 && <span className="text-body text-muted">아래에서 단지를 검색해 추가하세요.</span>}
         </div>
         {valid.length < MAX && (
           <form action="/complex/compare" className="flex flex-wrap items-center gap-2">
             {Object.entries(sp).map(([k, v]) => (typeof v === "string" && k !== "q" ? <input key={k} type="hidden" name={k} value={k === "ids" ? valid.join(",") : v} /> : null))}
             <input name="q" defaultValue={q} placeholder="단지명으로 추가 (예: 고덕아르테온)" aria-label="추가할 단지 검색"
               className={`${inputCls} w-64 max-w-full`} />
-            <button className="min-h-10 rounded border border-line px-3 text-sm hover:bg-wash">검색</button>
+            <button className="min-h-10 rounded border border-line px-3 text-body hover:bg-wash">검색</button>
           </form>
         )}
         {q && (
           <div className="flex flex-wrap gap-1.5">
             {found.filter((f) => addable(f.apt_seq)).slice(0, 12).map((f) => (
-              <Link key={f.apt_seq} href={keep([...valid, f.apt_seq])} className="rounded border border-line px-2.5 py-1.5 text-sm hover:bg-wash">
-                + {f.apt_nm} <span className="text-xs text-muted">{f.sigungu_name} {f.umd_nm}</span>
+              <Link key={f.apt_seq} href={keep([...valid, f.apt_seq])} className="rounded border border-line px-2.5 py-1.5 text-body hover:bg-wash">
+                + {f.apt_nm} <span className="text-meta text-muted">{f.sigungu_name} {f.umd_nm}</span>
               </Link>
             ))}
-            {found.length === 0 && <span className="text-sm text-muted">&apos;{q}&apos; 검색 결과가 없습니다.</span>}
+            {found.length === 0 && <span className="text-body text-muted">&apos;{q}&apos; 검색 결과가 없습니다.</span>}
           </div>
         )}
         {favChoices.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="cap mr-1">관심 단지</span>
             {favChoices.slice(0, 10).map((id) => (
-              <Link key={id} href={keep([...valid, id])} className="rounded border border-line px-2.5 py-1.5 text-sm text-ink-2 hover:bg-wash">
+              <Link key={id} href={keep([...valid, id])} className="rounded border border-line px-2.5 py-1.5 text-body text-ink-2 hover:bg-wash">
                 + {byId.get(id)?.apt_nm ?? id}
               </Link>
             ))}
@@ -138,7 +138,7 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
         }
       >
         <Dimmed className="flex flex-col gap-4">
-          <p className="hidden text-sm text-ink-2 lg:block">
+          <p className="hidden text-body text-ink-2 lg:block">
             {kind} · {band == null ? "전체 면적" : AREA_BAND_LABEL[band]} · <span className="mono">{formatYm(range.from)} – {formatYm(range.to)}</span>
             <span className="text-muted"> · 달마다 그 달 포함 최근 3개월 거래의 중위값{metric === "jeonse" && " · 갱신 계약 제외"}</span>
           </p>
@@ -147,13 +147,13 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
             <CompareCharts months={months} partialFrom={partialFrom} series={series} mode={mode}
               labels={{ price: `단지별 ${kind} 가격 (3개월 이동 중위)`, count: `단지별 월별 ${kind} 거래량`, noun: "단지" }} />
           ) : (
-            <p className="panel py-16 text-center text-sm text-muted">이 면적·기간에 {kind} 거래가 없습니다. 전용면적을 바꿔 보세요.</p>
+            <p className="panel py-16 text-center text-body text-muted">이 면적·기간에 {kind} 거래가 없습니다. 전용면적을 바꿔 보세요.</p>
           )}
 
           {rows.length > 0 && (
             <div className="panel overflow-x-auto">
-              <table className="mono w-full min-w-[840px] text-[13px]">
-                <thead className="text-xs text-muted">
+              <table className="mono w-full min-w-[840px] text-meta">
+                <thead className="text-meta text-muted">
                   <tr className="text-right">
                     <th className="px-3 py-2 text-left font-normal">단지 · {bandText(band)}</th>
                     <th className="px-2 font-normal">준공</th>
@@ -172,27 +172,27 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
                       <td className="px-3 py-2 text-left font-sans">
                         <span className="mr-2 inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: groupColor(i) }} />
                         <Link href={`/complex/${encodeURIComponent(r.id)}`} className="font-medium hover:underline">{r.c.apt_nm}</Link>
-                        <span className="ml-1.5 text-xs text-muted">{r.c.regions.sigungu_name} {r.c.umd_nm}</span>
+                        <span className="ml-1.5 text-meta text-muted">{r.c.regions.sigungu_name} {r.c.umd_nm}</span>
                       </td>
                       <td className="px-2 text-ink-2">{r.c.build_year ?? "-"}</td>
                       <td className="px-2 text-ink-2">{formatCount(infos.get(r.id)?.households)}</td>
                       <td className="px-2">{r.tradeN} / {r.jeonseN}</td>
                       <td className="px-2">
                         {formatEok(r.last?.price_man)}
-                        {r.last && <div className="text-[11px] text-muted">{r.last.deal_date} · {r.last.area_type}㎡</div>}
+                        {r.last && <div className="text-caption text-muted">{r.last.deal_date} · {r.last.area_type}㎡</div>}
                       </td>
                       <td className="px-2 font-medium">{formatEok(r.recentTrade)}</td>
                       <td className="px-2">{formatEok(r.recentJeonse)}</td>
                       <td className="px-2">{pctText(jeonseRatio(r.recentTrade, r.recentJeonse))}</td>
                       <td className="px-3">
                         {formatEok(r.peak?.price_man)}
-                        {r.peak && <div className="text-[11px] text-muted">{r.peak.deal_date}</div>}
+                        {r.peak && <div className="text-caption text-muted">{r.peak.deal_date}</div>}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <p className="px-3 pb-2 text-[11px] text-muted">최근 3개월 = 집계가 끝난 최근 3개월. 면적 구간 안 모든 타입 포함. 전세는 갱신 계약 제외.</p>
+              <p className="px-3 pb-2 text-caption text-muted">최근 3개월 = 집계가 끝난 최근 3개월. 면적 구간 안 모든 타입 포함. 전세는 갱신 계약 제외.</p>
             </div>
           )}
         </Dimmed>

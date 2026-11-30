@@ -60,7 +60,7 @@ function DayRows<T extends { id: number; first_seen_at: string }>({ groups, cols
   return groups.map((g) => (
     <Fragment key={g.day}>
       <tr className="border-t border-line bg-surface-2 text-left">
-        <th colSpan={cols} scope="colgroup" className="px-3 py-1.5 font-sans text-xs font-semibold text-ink-2">
+        <th colSpan={cols} scope="colgroup" className="px-3 py-1.5 font-sans text-meta font-semibold text-ink-2">
           {dayLabel(g.day)} 수집 <span className="font-normal text-muted">· {unit} {g.rows.length}건</span>
         </th>
       </tr>
@@ -143,13 +143,13 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
           </div>
         )}
 
-        {count >= NEW_DEAL_LIMIT && <p className="mb-2 text-sm text-muted">최근 {NEW_DEAL_LIMIT}건까지만 표시합니다. 기간이나 지역을 좁혀 보세요.</p>}
-        {!favOnly && favCount > 0 && <p className="mb-2 text-sm text-warn">★ 이 중 관심 단지 거래 {favCount}건</p>}
+        {count >= NEW_DEAL_LIMIT && <p className="mb-2 text-body text-muted">최근 {NEW_DEAL_LIMIT}건까지만 표시합니다. 기간이나 지역을 좁혀 보세요.</p>}
+        {!favOnly && favCount > 0 && <p className="mb-2 text-body text-warn">★ 이 중 관심 단지 거래 {favCount}건</p>}
 
         <div className="panel overflow-x-auto">
           {kind === "trade" ? (
-            <table className="mono w-full min-w-[860px] text-[13px]">
-              <thead className="text-xs text-muted">
+            <table className="mono w-full min-w-[860px] text-meta">
+              <thead className="text-meta text-muted">
                 <tr className="text-right">
                   <th className="px-3 py-2 text-left font-normal">계약일</th>
                   <th className="px-3 text-left font-normal">단지</th>
@@ -170,7 +170,7 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
                       <tr key={t.id} className={`border-t border-line text-right hover:bg-wash ${t.is_cancelled ? "text-muted line-through" : ""}`}>
                         <td className="whitespace-nowrap px-3 py-2 text-left">
                           {shortDate(t.deal_date)}
-                          <span className="ml-1.5 text-[11px] text-muted" title="계약일부터 수집일까지">{late}일</span>
+                          <span className="ml-1.5 text-caption text-muted" title="계약일부터 수집일까지">{late}일</span>
                         </td>
                         <ComplexCell r={t} fav={favSet.has(t.apt_seq)} />
                         <td className="px-3">{t.area_type}㎡</td>
@@ -178,7 +178,7 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
                         <td className="px-3 font-medium">{formatEok(t.price_man)}</td>
                         <td className="px-3 text-ink-2">
                           {formatEok(t.prev_price)}
-                          {t.prev_date && <span className="ml-1 text-[11px] text-muted">{shortDate(t.prev_date)}</span>}
+                          {t.prev_date && <span className="ml-1 text-caption text-muted">{shortDate(t.prev_date)}</span>}
                         </td>
                         <td className={`px-3 ${toneText[deltaTone(chg)]}`}>{formatPct(chg)}</td>
                         <td className="px-3 text-left">
@@ -197,8 +197,8 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
               </tbody>
             </table>
           ) : (
-            <table className="mono w-full min-w-[860px] text-[13px]">
-              <thead className="text-xs text-muted">
+            <table className="mono w-full min-w-[860px] text-meta">
+              <thead className="text-meta text-muted">
                 <tr className="text-right">
                   <th className="px-3 py-2 text-left font-normal">계약일</th>
                   <th className="px-3 text-left font-normal">단지</th>
@@ -225,7 +225,7 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
                         <td className="px-3">{r.monthly_rent_man ? `${r.monthly_rent_man}만` : "-"}</td>
                         <td className="px-3 text-ink-2">
                           {r.pre_deposit_man == null ? "-" : formatEok(r.pre_deposit_man)}
-                          {r.pre_monthly_rent_man ? <span className="ml-1 text-[11px] text-muted">월 {r.pre_monthly_rent_man}만</span> : null}
+                          {r.pre_monthly_rent_man ? <span className="ml-1 text-caption text-muted">월 {r.pre_monthly_rent_man}만</span> : null}
                           {chg != null && <span className={`ml-1.5 ${toneText[deltaTone(chg)]}`}>{formatPct(chg)}</span>}
                         </td>
                         <td className="px-3 text-left">
