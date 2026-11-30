@@ -25,6 +25,7 @@ const FORMATS = {
   pct: (v: number) => `${v.toFixed(0)}%`,
   signedPct: (v: number) => signedPct(v),
   rate: (v: number) => `${v.toFixed(2)}%`,
+  index: (v: number) => v.toFixed(1),
 } as const;
 export type MetricFormat = keyof typeof FORMATS;
 

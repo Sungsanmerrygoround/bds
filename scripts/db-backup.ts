@@ -156,8 +156,11 @@ export function compareCounts(manifest: Manifest, counts: Map<string, number>): 
   return manifest.tables.filter((t) => counts.get(t.name) !== t.rows).map((t) => `${t.name}: 백업 ${t.rows}행, 복원 ${counts.has(t.name) ? `${counts.get(t.name)}행` : "없음"}`);
 }
 
-/** 백업을 메모리 Postgres(PGlite, 마이그레이션 적용)에 복원 순서 그대로 넣어 본다 */
-async function verify(dir: string) {
+/**
+ * 백업을 메모리 Postgres(PGlite)에 마이그레이션을 적용한 뒤 복원 순서 그대로 넣는다. 운영 DB는 건드리지 않는다.
+ * 백업 검증(verify)과, 운영 반영 전에 새 마이그레이션·계산을 실제 데이터로 돌려 보는 스크립트가 함께 쓴다.
+ */
+export async function restoreIntoPglite(dir: string) {
   const { PGlite } = await import("@electric-sql/pglite");
   const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as Manifest;
   const db = new PGlite();
@@ -168,8 +171,6 @@ async function verify(dir: string) {
   const local = files.map((f) => f.slice(0, 14));
   const missing = manifest.migrations.filter((v) => !local.includes(v));
   if (missing.length) console.log(`⚠ 백업 당시 DB에 있던 마이그레이션 중 저장소에 없는 것: ${missing.join(", ")}`);
-
-  const started = Date.now();
   try {
     // PGlite는 copy from stdin을 자체 API의 '/dev/blob'으로만 받으므로 넣는 방법만 바꾸고 순서·비우기·시퀀스는 같은 restoreWith로
     const counts = await db.transaction((tx) => restoreWith(dir, manifest, {
@@ -179,6 +180,25 @@ async function verify(dir: string) {
       },
       count: async (t) => (await tx.query<{ n: number }>(`select count(*)::int as n from public."${t}"`)).rows[0].n,
     }));
+    return { db, manifest, counts };
+  } catch (e) {
+    await db.close();
+    throw e;
+  }
+}
+
+/** 가장 최근 백업 폴더 */
+export function latestBackup(): string {
+  const all = listBackups();
+  if (!all.length) throw new Error(`백업이 없습니다: ${BACKUP_DIR}`);
+  return join(BACKUP_DIR, all.at(-1)!);
+}
+
+/** 백업을 메모리 Postgres에 복원해 행 수를 대조한다 */
+async function verify(dir: string) {
+  const started = Date.now();
+  const { db, manifest, counts } = await restoreIntoPglite(dir);
+  try {
     const bad = compareCounts(manifest, counts);
     const total = [...counts.values()].reduce((a, b) => a + b, 0);
     if (bad.length) throw new Error(`복원 행 수가 다름:\n  ${bad.join("\n  ")}`);
@@ -204,11 +224,7 @@ async function main() {
     return backup(rest.includes("--with-raw"));
   }
   if (cmd === "verify") {
-    const dir = rest[0] && !rest[0].startsWith("--") ? resolve(rest[0]) : (() => {
-      const all = listBackups();
-      if (!all.length) throw new Error(`백업이 없습니다: ${BACKUP_DIR}`);
-      return join(BACKUP_DIR, all.at(-1)!);
-    })();
+    const dir = rest[0] && !rest[0].startsWith("--") ? resolve(rest[0]) : latestBackup();
     return verify(dir);
   }
   if (cmd === "restore") {

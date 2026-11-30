@@ -201,7 +201,8 @@ export function AxisTags({ items, y, height, ticks, fmtTick, fmtTag, w, layout }
   layout: ReturnType<typeof axisLayout>;
 }) {
   const ys = spreadLabels(items.map((t) => y(t.value)), layout.font + 11, 10, height - 10);
-  const visible = ticks.slice(layout.compact ? 1 : 0).filter((v) => layout.compact || ys.every((ty) => Math.abs(ty - y(v)) >= 14));
+  // 넓은 화면은 오른쪽 축 라벨이 태그와 겹치면 숨기고, 좁은 화면은 라벨이 차트 안쪽 왼쪽이라 맨 위 연도 라벨(y≈14)과 겹치는 눈금만 뺀다
+  const visible = ticks.slice(layout.compact ? 1 : 0).filter((v) => (layout.compact ? y(v) - 4 > 26 : ys.every((ty) => Math.abs(ty - y(v)) >= 14)));
   return (
     <>
       {visible.map((v) => <YLabel key={v} y={y(v)} text={fmtTick(v)} w={w} layout={layout} />)}

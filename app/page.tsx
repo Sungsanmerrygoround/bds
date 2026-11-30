@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "./_components/Filters";
 import { PeakTable } from "./_components/PeakTable";
 import { RateChart } from "./_components/RateChart";
+import { RepeatIndexPanel } from "./_components/RepeatIndexPanel";
 import { WeeklyIndexPanel } from "./_components/WeeklyIndexPanel";
 import { TrendTerminal, type TermPoint } from "./_components/TrendTerminal";
 import { MonthLabel, Spark, SparkBars, Stat, TableDetails, toneText } from "./_components/ui";
@@ -167,6 +168,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
               note={`${shortYm(DATA_START)} 이후 월별 중위가의 3개월 이동평균 기준`} />
           )}
 
+          <RepeatIndexPanel group={group} band={band} from={range.from} to={range.to} partialFrom={partialFrom} />
           <WeeklyIndexPanel group={group} from={range.from} to={range.to} />
           <RateChart months={chart.map((d) => d.ym)} />
 
