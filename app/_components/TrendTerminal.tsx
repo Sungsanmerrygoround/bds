@@ -169,10 +169,10 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
         </div>
         <div className="relative w-full select-none" style={{ height: VH }}>
           {w > 0 && (
-            <svg width={w} height={VH} className="block" role="img" aria-label="월별 매매·전세 거래량 막대 차트" {...pointer}>
+            <svg width={w} height={VH} className="block" role="img" aria-label="월별 거래량 차트: 매매는 막대, 전세는 선" {...pointer}>
               <GridLines ticks={vt.slice(1)} y={vy} x0={L0} x1={w - R0} />
               <rect x={hx - ts.slot / 2} y={0} width={ts.slot} height={VH - VB} rx={3} fill="#fff" fillOpacity={0.035} />
-              <Bars data={data} x={X} y={vy} base={VH - VB} slot={ts.slot} h={h} />
+              <Bars data={data} x={X} y={vy} base={VH - VB} slot={ts.slot} h={h} partial={P} />
               <path d={`M${L0} ${VH - VB + 0.5} H${w - R0}`} stroke="var(--axis)" />
               {vt.slice(1, -1).map((v) => <YLabel key={v} y={vy(v)} text={String(v)} w={w} layout={layout} />)}
             </svg>
@@ -216,33 +216,32 @@ function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
   );
 }
 
-function Bars({ data, x, y, base, slot, h }: {
+/**
+ * 월별 거래량: 매매는 막대, 전세는 선으로 겹친다.
+ * (얇은 막대 두 개를 번갈아 두면 서로 구분이 어렵고, 쌓으면 전세 칸의 바닥이 매달마다 달라 비교가 어렵다)
+ */
+function Bars({ data, x, y, base, slot, h, partial }: {
   data: TermPoint[];
   x: (i: number) => number;
   y: (v: number) => number;
   base: number;
   slot: number;
   h: number;
+  partial: number;
 }) {
-  const bw = Math.max(1.5, Math.min(14, slot * 0.36));
-  let t = "", j = "", th = "", jh = "";
+  const bw = Math.max(2, Math.min(18, slot * 0.62));
+  let t = "", th = "";
   data.forEach((d, i) => {
-    const a = barPath(x(i) - bw - 0.75, bw, y(d.tradeCount), base);
-    const b = barPath(x(i) + 0.75, bw, y(d.jeonseCount), base);
-    if (i === h) {
-      th = a;
-      jh = b;
-    } else {
-      t += a;
-      j += b;
-    }
+    const a = barPath(x(i) - bw / 2, bw, y(d.tradeCount), base);
+    if (i === h) th = a;
+    else t += a;
   });
   return (
     <g>
       <path d={t} fill="var(--series-1)" fillOpacity={0.42} />
-      <path d={j} fill="var(--series-2)" fillOpacity={0.34} />
       <path d={th} fill="var(--series-1)" />
-      <path d={jh} fill="var(--series-2)" />
+      <SeriesLine values={data.map((d) => d.jeonseCount)} x={x} y={y} base={base} partial={partial} color="var(--series-2)" width={2} />
+      <HoverDot x={x(h)} y={y(data[h].jeonseCount)} color="var(--series-2)" />
     </g>
   );
 }
