@@ -83,8 +83,8 @@ export default async function WatchPage() {
         </div>
       ) : rows.length === 0 ? null : (
         <>
-          {/* 좁은 화면: 카드 */}
-          <div className="flex flex-col gap-3 sm:hidden">
+          {/* 좁은 화면(1024px 미만): 카드 — 다른 목록 화면과 같은 기준 */}
+          <div className="flex flex-col gap-3 lg:hidden">
             {rows.map((s) => {
               const d = derive(s);
               return (
@@ -111,7 +111,7 @@ export default async function WatchPage() {
           </div>
 
           {/* 넓은 화면: 표 */}
-          <div className="panel hidden overflow-x-auto sm:block">
+          <div className="panel hidden overflow-x-auto lg:block">
             <table className="mono w-full min-w-[980px] text-meta">
               <thead className="text-meta text-muted">
                 <tr className="text-right">

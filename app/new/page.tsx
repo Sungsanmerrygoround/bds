@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { DealEmpty, DealGroup, DealItem, DealList } from "../_components/DealList";
 import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../_components/Filters";
 import { Badge, ComplexLink, EmptyRow, PageHeader, Stat, toneText } from "../_components/ui";
 import { GroupSelect } from "../_components/FilterPresets";
 import { getFavorites } from "@/lib/favorites";
-import { deltaTone, formatEok, formatPct, shortDate } from "@/lib/format";
+import { deltaTone, formatEok, formatPct, shortDate, shortPlace } from "@/lib/format";
 import { findGroup, findOption } from "@/lib/params";
 import { getGroups, getNewRents, getNewTrades, NEW_DEAL_LIMIT, type NewRent, type NewTrade } from "@/lib/queries";
 import { addDays, daysBetween, kstDateOf, todayKst } from "@/lib/range";
@@ -147,7 +148,83 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
         {count >= NEW_DEAL_LIMIT && <p className="mb-2 text-body text-muted">최근 {NEW_DEAL_LIMIT}건까지만 표시합니다. 기간이나 지역을 좁혀 보세요.</p>}
         {!favOnly && favCount > 0 && <p className="mb-2 text-body text-warn">★ 이 중 관심 단지 거래 {favCount}건</p>}
 
-        <div className="panel overflow-x-auto">
+        {kind === "trade" ? (
+          <DealList label="새로 신고된 매매">
+            {byDay(trades).map((g) => (
+              <Fragment key={g.day}>
+                <DealGroup>{dayLabel(g.day)} 수집 <span className="font-normal text-muted">· 매매 {g.rows.length}건</span></DealGroup>
+                {g.rows.map((t) => {
+                  const chg = pctChange(t.price_man, t.prev_price);
+                  return (
+                    <DealItem
+                      key={t.id}
+                      aptSeq={t.apt_seq}
+                      name={t.apt_nm}
+                      area={t.area_type}
+                      fav={favSet.has(t.apt_seq)}
+                      value={formatEok(t.price_man)}
+                      change={chg == null ? undefined : formatPct(chg)}
+                      changeTone={deltaTone(chg)}
+                      meta={<>{t.area_type}㎡{t.floor != null && ` · ${t.floor}층`} · {shortPlace(t.sigungu_name, t.umd_nm)}</>}
+                      extra={
+                        <>
+                          {t.event_type === "NEW_HIGH" && <Badge tone="up">▲ 신고가 {formatPct(t.event_pct)}</Badge>}
+                          {t.event_type === "DROP" && <Badge tone="down">▼ 하락 {formatPct(t.event_pct)}</Badge>}
+                          {t.is_direct && <Badge>직거래</Badge>}
+                          {t.is_cancelled && <Badge>해제</Badge>}
+                          <span className="tnum">
+                            계약 {shortDate(t.deal_date)} ({daysBetween(t.deal_date, g.day)}일 전)
+                            {t.prev_price != null && <> · 직전 {formatEok(t.prev_price)}{t.prev_date && ` (${shortDate(t.prev_date)})`}</>}
+                          </span>
+                        </>
+                      }
+                      struck={t.is_cancelled}
+                    />
+                  );
+                })}
+              </Fragment>
+            ))}
+            {trades.length === 0 && <DealEmpty>{empty}</DealEmpty>}
+          </DealList>
+        ) : (
+          <DealList label="새로 신고된 전월세">
+            {byDay(rents).map((g) => (
+              <Fragment key={g.day}>
+                <DealGroup>{dayLabel(g.day)} 수집 <span className="font-normal text-muted">· 전월세 {g.rows.length}건</span></DealGroup>
+                {g.rows.map((r) => {
+                  const chg = isJeonse(r) && !r.pre_monthly_rent_man ? pctChange(r.deposit_man, r.pre_deposit_man) : null;
+                  return (
+                    <DealItem
+                      key={r.id}
+                      aptSeq={r.apt_seq}
+                      name={r.apt_nm}
+                      area={r.area_type}
+                      fav={favSet.has(r.apt_seq)}
+                      value={<>{formatEok(r.deposit_man)}{r.monthly_rent_man ? <span className="text-meta text-ink-2"> / 월 {r.monthly_rent_man}만</span> : null}</>}
+                      change={chg == null ? undefined : formatPct(chg)}
+                      changeTone={deltaTone(chg)}
+                      meta={<>{r.area_type}㎡{r.floor != null && ` · ${r.floor}층`} · {shortPlace(r.sigungu_name, r.umd_nm)}</>}
+                      extra={
+                        <>
+                          <Badge>{r.monthly_rent_man ? "월세" : "전세"}</Badge>
+                          {r.contract_type && <Badge>{r.contract_type}</Badge>}
+                          {r.use_rr_right && <Badge>갱신요구권</Badge>}
+                          <span className="tnum">
+                            계약 {shortDate(r.deal_date)}
+                            {r.pre_deposit_man != null && <> · 종전 {formatEok(r.pre_deposit_man)}{r.pre_monthly_rent_man ? ` / 월 ${r.pre_monthly_rent_man}만` : ""}</>}
+                          </span>
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </Fragment>
+            ))}
+            {rents.length === 0 && <DealEmpty>{empty}</DealEmpty>}
+          </DealList>
+        )}
+
+        <div className="panel hidden overflow-x-auto lg:block">
           {kind === "trade" ? (
             <table className="mono w-full min-w-[860px] text-meta">
               <thead className="text-meta text-muted">

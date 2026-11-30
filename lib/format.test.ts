@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complexFacts, deltaTone, eokNumber, eokParts, formatCount, formatDelta, formatEok, formatHouseholds, householdParts, shortDate, shortYm, signedPct, yearAgoDelta } from "./format";
+import { complexFacts, deltaTone, eokNumber, eokParts, formatCount, formatDelta, formatEok, formatHouseholds, householdParts, shortDate, shortYm, shortPlace, signedPct, yearAgoDelta } from "./format";
 
 describe("단지 기본정보 표시", () => {
   it("formatHouseholds", () => {
@@ -70,5 +70,16 @@ describe("지표 카드 숫자·단위 나누기", () => {
     expect(eokParts(null)).toEqual({ value: "-" });
     expect(householdParts(6972)).toEqual({ value: "6,972", unit: "세대" });
     expect(householdParts(undefined)).toEqual({ value: "-" });
+  });
+});
+
+describe("shortPlace", () => {
+  it("시·도를 빼고 구와 동만 남긴다", () => {
+    expect(shortPlace("수원시 영통구", "망포동")).toBe("영통구 망포동");
+    expect(shortPlace("서울 강동구", "고덕동")).toBe("강동구 고덕동");
+  });
+  it("동이 없으면 구만", () => {
+    expect(shortPlace("안양시 동안구", null)).toBe("동안구");
+    expect(shortPlace("성남시 수정구", " ")).toBe("수정구");
   });
 });

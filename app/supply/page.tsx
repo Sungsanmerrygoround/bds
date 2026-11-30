@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DealEmpty, DealList, ListRow, TITLE_LINK } from "../_components/DealList";
 import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../_components/Filters";
 import { Legend, SupplyChart, type SupplyPoint } from "../_components/Charts";
 import { SupplyJeonse } from "../_components/SupplyJeonse";
@@ -140,6 +141,21 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
               입주 {offs(REACTION_BEFORE)}개월 전 평균 → 입주 전월~익월 평균. 새 아파트 전세 계약은 입주 1~2개월 전에 몰려서(계약일 기준) 이 구간을 &apos;입주장&apos;으로 봅니다.
               {groups.length > 1 && <>&apos;지역 흐름 제외&apos;는 같은 기간 다른 지역(그 기간 전세 값이 있는 곳) 평균 변화를 뺀 값입니다.</>}
             </p>
+            <DealList label="대규모 입주 전후 전세 변화" framed={false}>
+              {reactions.map((r) => (
+                <ListRow
+                  key={`${r.groupId}-${r.ym}`}
+                  title={<>{shortYm(r.ym)} {groupName.get(r.groupId)}</>}
+                  value={<>{formatCount(r.households)}<span className="text-meta text-ink-2">세대</span></>}
+                  meta={<>입주 전 {formatEok(r.before)} → 입주장 {formatEok(r.around)} <span className={toneText[deltaTone(r.change)]}>{formatPct(r.change)}</span></>}
+                  change={r.excess == null ? undefined : `흐름 제외 ${r.excess >= 0 ? "+" : ""}${r.excess.toFixed(1)}%p`}
+                  changeTone={r.excess == null ? "muted" : r.excess >= 0 ? "up" : "down"}
+                  extra={<span className="tnum">같은 기간 다른 지역 {formatPct(r.others)}</span>}
+                />
+              ))}
+              {reactions.length === 0 && <DealEmpty>비교할 수 있는 대규모 입주(한 달 {REACTION_MIN}세대 이상)가 없습니다.</DealEmpty>}
+            </DealList>
+            <div className="hidden lg:block">
             <ScrollX label="대규모 입주 전후 전세 변화 표">
               <table className="mono w-full min-w-[620px] text-meta">
                 <thead className="text-meta text-muted">
@@ -173,10 +189,31 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
                 </tbody>
               </table>
             </ScrollX>
+            </div>
           </div>
         </section>
 
         <Card title={`공고 ${shownProjects.length}건${shownManual.length > 0 ? ` · 직접 입력 ${shownManual.length}건` : ""}`}>
+          <DealList label="입주 공고" framed={false}>
+            {list.map((r) => (
+              <ListRow
+                key={r.key}
+                title={r.url ? <a href={r.url} target="_blank" rel="noreferrer" className={TITLE_LINK}>{r.name}</a> : r.name}
+                value={<>{formatCount(r.households)}<span className="text-meta text-ink-2">세대</span></>}
+                meta={<><span className={r.ym < now ? "text-muted" : ""}>{formatYm(r.ym)}</span> · {groupName.get(regionToGroupId.get(r.regionId)!)}</>}
+                extra={(r.moveOut || r.tags.length > 0 || r.note) ? (
+                  <>
+                    {r.moveOut && <Badge tone="warn">이주</Badge>}
+                    {r.tags.map((t) => <Badge key={t}>{t}</Badge>)}
+                    {r.note && <span>{r.note}</span>}
+                  </>
+                ) : undefined}
+                dim={r.muted}
+              />
+            ))}
+            {list.length === 0 && <DealEmpty>이 기간에 입주 예정 공고가 없습니다.</DealEmpty>}
+          </DealList>
+          <div className="hidden lg:block">
           <ScrollX label="입주 공고 표">
             <table className="mono w-full min-w-[640px] text-meta">
               <thead className="text-meta text-muted">
@@ -210,6 +247,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
               </tbody>
             </table>
           </ScrollX>
+          </div>
           <p className="mt-2 text-caption text-muted">
             공고에 안 잡히는 입주(재건축 조합원분 등)와 재건축·재개발 이주는 DB의 manual_supply 표에 직접 넣으면 차트와 목록에 함께 나옵니다 (README의 &apos;입주 물량 직접 입력&apos;).
           </p>
