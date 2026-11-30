@@ -109,7 +109,8 @@ export function Stat({ label, value, unit, sub, subTone, children }: {
         {value}
         {unit && <span className="text-body text-ink-2">{unit}</span>}
       </div>
-      {sub && <div className={`mono text-meta ${toneText[subTone ?? "muted"]}`}>{sub}</div>}
+      {/* 보조 줄은 한글 설명이 섞여 고정폭 글꼴이면 띄어쓰기가 넓게 벌어진다: 본문 글꼴 + 숫자 자리 맞춤 */}
+      {sub && <div className={`tnum text-meta ${toneText[subTone ?? "muted"]}`}>{sub}</div>}
       {children && <div className="mt-1.5">{children}</div>}
     </div>
   );

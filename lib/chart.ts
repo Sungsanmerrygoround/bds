@@ -189,6 +189,23 @@ function scale(n: number, w: number, L0: number, R0: number, starts: number[], y
   return { n, X, slot, xTicks, jans, yearLabels };
 }
 
+/** 고정폭 글꼴(차트 숫자) 글자열의 대략 폭(px) */
+export const monoWidth = (text: string, font: number) => text.length * font * 0.62;
+
+/**
+ * x축 눈금 라벨 배치: 눈금 가운데에 두되 [0, w] 밖으로 나가면 안쪽으로 밀고(첫 눈금이 '4.01'로 잘리지 않게),
+ * 선택한 시점 태그(avoid, 좌우 gap px 여유)와 겹치는 라벨은 뺀다. 반환 x는 라벨 왼쪽 끝(textAnchor="start").
+ */
+export function placeXTicks(ticks: { x: number; label: string }[], w: number, font: number, avoid?: { x0: number; x1: number }, gap = 4) {
+  return ticks
+    .map((t) => {
+      const tw = monoWidth(t.label, font);
+      return { label: t.label, x: Math.min(Math.max(t.x - tw / 2, 0), Math.max(0, w - tw)), tw };
+    })
+    .filter((t) => !avoid || t.x + t.tw + gap <= avoid.x0 || t.x >= avoid.x1 + gap)
+    .map(({ label, x }) => ({ label, x }));
+}
+
 /** 월 단위 시간축. months = YYYYMM 오름차순 (빈 달 없이) */
 export function timeScale(months: string[], w: number, L0: number, R0: number): TimeScale {
   return scale(months.length, w, L0, R0, months.map((_, i) => i), (i) => months[i], 1);
