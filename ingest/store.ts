@@ -1,6 +1,6 @@
 // 한 시군구·한 달 단위 적재: upsert + 응답에서 사라진 행 missing 처리
 
-import { check, selectAll, type Db } from "./db";
+import { check, chunks, selectAll, type Db } from "./db";
 import type { Kind } from "./molit";
 import type { ComplexRow, RentRow, TradeRow } from "./normalize";
 
@@ -61,10 +61,10 @@ export async function storeMonth(
   const changedIds: number[] = [];
   let inserted = 0;
 
-  for (let i = 0; i < rows.length; i += CHUNK) {
+  for (const part of chunks(rows, CHUNK)) {
     // first_seen_at은 넣지 않는다 → 신규일 때만 default(now())가 들어감
     // raw(원본 응답)도 넣지 않는다 → 용량 절약. 기존 행의 raw는 upsert 대상 컬럼이 아니라 그대로 남는다.
-    const chunk = rows.slice(i, i + CHUNK).map((r) => {
+    const chunk = part.map((r) => {
       const row: Record<string, unknown> = { ...r, last_seen_at: now, missing_since: null };
       delete row.raw;
       return row;
@@ -92,8 +92,8 @@ export async function storeMonth(
   const guardTripped = activeBefore > 0 && toMark.length / activeBefore >= MISSING_GUARD_RATIO && toMark.length > 3;
 
   if (toMark.length > 0 && !guardTripped) {
-    for (let i = 0; i < toMark.length; i += CHUNK) {
-      const res = await db.from(table).update({ missing_since: now }).in("id", toMark.slice(i, i + CHUNK));
+    for (const part of chunks(toMark, CHUNK)) {
+      const res = await db.from(table).update({ missing_since: now }).in("id", part);
       check(res, `${table} missing 처리`);
     }
     if (kind === "trade") changedIds.push(...toMark);

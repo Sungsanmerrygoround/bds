@@ -3,9 +3,9 @@
 관심 지역(영통, 평촌·범계, 구성남, 강동)의 국토부 매매·전월세 실거래와 청약홈 입주 물량을 Supabase에 모아 보여 준다.
 보조 데이터: 한국은행 금리(ECOS), 한국부동산원 주간 매매·전세 지수(R-ONE), 공동주택 단지 기본정보(K-apt).
 
-- `ingest/` 수집 스크립트 (`npm run ingest -- backfill | daily | supply | refresh | rates | index | kapt`)
+- `ingest/` 수집 스크립트 (`npm run ingest -- backfill | daily | supply | refresh | rates | index | kapt | repeat | check`)
   - `run.ts` 진입점(인자는 `args.ts`), 작업별 실행은 `jobs/`, API별 호출·응답 파싱은 `molit.ts`·`applyhome.ts`·`ecos.ts`·`reb.ts`·`kapt.ts`
-- `supabase/migrations/` 스키마·집계 함수 (`npm run db:push`로 적용)
+- `supabase/migrations/` 스키마·집계 함수 (`npm run db:push`로 적용, `-- --dry-run`으로 미리 보기)
 - `app/` 대시보드 (Next.js, 인증 없음. DB 키는 서버에서만 사용)
   - `/` 추이(+전고점 대비, 부동산원 주간 지수, 금리) · `/compare` 지역 비교(+전고점 대비, 주간 매매지수) · `/rank` 단지 순위(세대수·회전율·전세가율·갭) · `/renewal` 전세 갱신(+금리)
   - `/new` 새로 신고된 거래(수집에서 처음 본 날 기준, 직전 거래 대비. `?fav=1`은 관심 단지만 — 알림 대신 이 주소를 즐겨찾기) · `/rent` 월세(월세 비중, 전월세 전환율)
@@ -66,6 +66,13 @@ GitHub Actions 실행 화면에 경고(노란 주석)로만 남는다. 로컬에
 - 10일이 지났는데 지난달 거래가 0건
 - 최근 수집에서 한 시군구·달의 거래가 10건 넘게 응답에서 사라졌거나, 20% 넘게 사라져 반영을 건너뜀
 - 부동산원 주간 지수가 14일, 금리가 3개월보다 오래됨
+
+## 같은 단지 반복 거래 지수
+
+추이 화면의 '같은 단지 가격 지수'는 매일 수집 뒤 `npm run ingest -- repeat`가 계산해 `repeat_index_monthly`에 저장한 값이다
+(DB 안 거래만 쓰고 외부 호출 없음, 약 10초). 같은 단지·같은 전용면적의 직전 거래 대비 변화로 만든 BMN 지수라
+중위가의 구성 효과(비싼 단지가 많이 팔린 달)가 빠진다. 설계와 부동산원 비교는 `docs/design/repeat-sales-index.md`,
+운영 반영 전 확인은 `npx tsx scripts/repeat-index-check.ts`(최근 백업을 PGlite에 복원해 계산·비교, 수십 분 걸림).
 
 ## 데이터 범위와 용량
 

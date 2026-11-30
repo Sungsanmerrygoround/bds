@@ -4,7 +4,7 @@ import { formatEok } from "../../lib/format";
 import { monthsBetween, recentMonths } from "../../lib/range";
 import { isJeonse } from "../../lib/stats";
 import type { Args } from "../args";
-import { check, getSettingNum, loadRegions, selectAll, serviceClient, type Db } from "../db";
+import { check, chunks, getSettingNum, loadRegions, selectAll, serviceClient, type Db } from "../db";
 import { FatalApiError, type CallCounter } from "../http";
 import { fetchMonth, type Kind, type RawItem } from "../molit";
 import { normalizeRents, normalizeTrades, type Normalized, type Region, type RentRow, type TradeRow } from "../normalize";
@@ -150,8 +150,8 @@ export async function runDeals(args: Args) {
       "최근 수집 거래",
     );
     const ids = [...new Set([...changedTradeIds, ...recent.map((r) => r.id)])];
-    for (let i = 0; i < ids.length; i += 1000) {
-      created += check(await db.rpc("detect_events", { p_trade_ids: ids.slice(i, i + 1000) }), "detect_events") as number;
+    for (const part of chunks(ids, 1000)) {
+      created += check(await db.rpc("detect_events", { p_trade_ids: part }), "detect_events") as number;
     }
   }
   if (created > 0) {

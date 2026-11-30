@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { check, selectAll } from "./supa";
+import { check, chunks, selectAll } from "./supa";
 
 describe("check", () => {
   it("오류면 무엇을 하다 났는지 붙여 던지고, 아니면 data", () => {
@@ -28,5 +28,13 @@ describe("selectAll", () => {
   it("data가 null이면 빈 배열, 오류는 던짐", async () => {
     expect(await selectAll(async () => ({ data: null, error: null }), "t")).toEqual([]);
     await expect(selectAll(async () => ({ data: null, error: { message: "e" } }), "t")).rejects.toThrow("t: e");
+  });
+});
+
+describe("chunks", () => {
+  it("size개씩 나누고 마지막은 남은 만큼, 빈 배열은 빈 배열", () => {
+    expect(chunks([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunks([1, 2], 5)).toEqual([[1, 2]]);
+    expect(chunks([], 3)).toEqual([]);
   });
 });

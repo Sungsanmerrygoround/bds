@@ -3,7 +3,7 @@ import { check } from "../lib/supa";
 import { requireEnv } from "./env";
 import type { Region } from "./normalize";
 
-export { check, selectAll } from "../lib/supa";
+export { check, chunks, selectAll } from "../lib/supa";
 
 export type Db = SupabaseClient;
 

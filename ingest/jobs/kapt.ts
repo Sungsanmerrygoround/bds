@@ -1,7 +1,7 @@
 // K-apt 단지 기본정보 수집: 없는·오래된 단지만 받아 캐시(kapt_complexes) → 실거래 단지와 짝지어 complex_info
 import { recentMonths } from "../../lib/range";
 import type { Args } from "../args";
-import { check, loadRegions, selectAll, serviceClient } from "../db";
+import { check, chunks, loadRegions, selectAll, serviceClient } from "../db";
 import { FatalApiError, type CallCounter } from "../http";
 import { fetchKaptBasis, fetchKaptList, fetchKaptParking, jibunFromAddr, matchComplexes, type KaptCandidate, type OurComplex } from "../kapt";
 import { recordRun } from "../runlog";
@@ -160,8 +160,8 @@ export async function runKapt(args: Args) {
         match_method: m.method, match_score: Number(m.score.toFixed(3)), updated_at: t,
       };
     });
-    for (let i = 0; i < rows.length; i += 500) {
-      check(await db.from("complex_info").upsert(rows.slice(i, i + 500), { onConflict: "apt_seq" }), "complex_info upsert");
+    for (const part of chunks(rows, 500)) {
+      check(await db.from("complex_info").upsert(part, { onConflict: "apt_seq" }), "complex_info upsert");
     }
     let removed = 0;
     if (pending === 0) {
@@ -170,8 +170,8 @@ export async function runKapt(args: Args) {
         "complex_info 조회",
       );
       const stale = existing.map((e) => e.apt_seq).filter((s) => !matched.has(s));
-      for (let i = 0; i < stale.length; i += 200) {
-        check(await db.from("complex_info").delete().in("apt_seq", stale.slice(i, i + 200)), "complex_info delete");
+      for (const part of chunks(stale, 200)) {
+        check(await db.from("complex_info").delete().in("apt_seq", part), "complex_info delete");
       }
       removed = stale.length;
     }
