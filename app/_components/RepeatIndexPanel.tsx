@@ -44,8 +44,10 @@ export async function RepeatIndexPanel({ group, band, from, to, partialFrom }: {
     return months.map((ym) => last.get(ym) ?? null);
   });
 
-  // 두 지수 모두 값이 있는 첫 달을 100으로
-  const base = months.findIndex((_, k) => repeat[k] != null && monthly.every((m) => m[k] != null));
+  // 두 지수 모두 값이 있는 첫 달을 100으로. 다음 달이 비어 있으면 그 달은 선으로 그려지지 않아(점 하나)
+  // 보이는 선이 100에서 시작하지 않으므로, 같은 단지 지수가 두 달 이어지는 첫 달로 잡는다
+  const both = (k: number) => repeat[k] != null && monthly.every((m) => m[k] != null);
+  const base = months.findIndex((_, k) => both(k) && repeat[k + 1] != null);
   const b = base >= 0 ? base : repeat.findIndex((v) => v != null);
   const rebase = (vals: (number | null)[]) => vals.map((v) => (v == null || vals[b] == null ? null : (v / vals[b]!) * 100));
   const reb = monthly.length === 0 || base < 0 ? months.map(() => null) : months.map((_, k) => {
