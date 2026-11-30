@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { DealEmpty, DealList, ListRow, TITLE_LINK } from "../_components/DealList";
+import { FavButton } from "../_components/FavButton";
 import { Dimmed, FilterScope, OptionList, RailLayout } from "../_components/Filters";
 import { ComplexLink, EmptyRow, toneText } from "../_components/ui";
 import { BandOptions, GroupOptions } from "../_components/FilterPresets";
 import { bandText, parseBand } from "@/lib/area";
 import { getFavorites } from "@/lib/favorites";
-import { deltaTone, formatCount, formatEok, formatPct, formatYm, shortYm } from "@/lib/format";
+import { deltaTone, formatCount, formatEok, formatPct, formatYm, shortPlace, shortYm } from "@/lib/format";
 import { findGroup, findOption, groupLabel } from "@/lib/params";
 import { getGroups, getRank } from "@/lib/queries";
 import { addMonths, DATA_START, lastCompleteYm, ymOfDate } from "@/lib/range";
-import { deriveRank, JEONSE_MIN, sortRanked, type RankSort } from "@/lib/rank";
+import { deriveRank, JEONSE_MIN, rankMetrics, sortRanked, type RankSort } from "@/lib/rank";
 
 // 단지 순위: 집계가 끝난 최근 12개월 기준. 지표 정의는 lib/rank.ts
 
@@ -56,6 +59,15 @@ export default async function RankPage({ searchParams }: PageProps<"/rank">) {
   const shown = ranked.slice(0, LIMIT);
   const favSet = new Set(favs);
   const period = `${shortYm(addMonths(end, -11))}–${shortYm(end)}`;
+  const basis = (
+    <>
+      1년 변동은 최근 3개월과 1년 전 같은 3개월 중위가 비교(양쪽 2건 이상) · 최고가는 {formatYm(DATA_START)} 이후
+      · 세대수는 K-apt(의무관리 단지만) · 회전율은 단지 전체 면적 12개월 매매 ÷ 세대수{hh !== "all" && " · 세대수 필터는 세대수를 아는 단지만"}
+      · 전세가율·갭은 12개월 매매 중위와 전세 중위(갱신 제외, {JEONSE_MIN}건 이상) 비교
+      {band == null && " — 전체 면적에서는 매매와 전세의 면적 구성이 달라 어긋날 수 있으니 면적을 골라 보세요"}
+    </>
+  );
+  const toneCls = { up: "text-up", down: "text-down", muted: "text-muted", ink: "text-ink-2" } as const;
 
   return (
     <FilterScope>
@@ -76,12 +88,39 @@ export default async function RankPage({ searchParams }: PageProps<"/rank">) {
           <p className="text-body text-ink-2">
             {groupLabel(group)} · {bandText(band)} · <span className="mono">{period}</span> 매매 기준 {ranked.length}개 단지
             {ranked.length > LIMIT && ` 중 상위 ${LIMIT}개`}
-            <span className="text-muted"> · 1년 변동은 최근 3개월과 1년 전 같은 3개월 중위가 비교(양쪽 2건 이상) · 최고가는 {formatYm(DATA_START)} 이후
-              · 세대수는 K-apt(의무관리 단지만) · 회전율은 단지 전체 면적 12개월 매매 ÷ 세대수{hh !== "all" && " · 세대수 필터는 세대수를 아는 단지만"}
-              · 전세가율·갭은 12개월 매매 중위와 전세 중위(갱신 제외, {JEONSE_MIN}건 이상) 비교
-              {band == null && " — 전체 면적에서는 매매와 전세의 면적 구성이 달라 어긋날 수 있으니 면적을 골라 보세요"}</span>
+            {/* 넓은 화면은 기준을 이어서, 좁은 화면은 목록이 첫 화면에 오도록 접어 둔다 */}
+            <span className="hidden text-muted lg:inline"> · {basis}</span>
           </p>
-          <div className="panel overflow-x-auto">
+          <details className="text-meta text-muted lg:hidden">
+            <summary className="flex min-h-8 cursor-pointer items-center text-ink-2">집계 기준</summary>
+            <p className="mt-1">{basis}</p>
+          </details>
+          <DealList label="단지 순위">
+            {shown.map((r, i) => {
+              const metrics = rankMetrics(r);
+              const main = metrics.find((m) => m.key === sort)!;
+              return (
+                <ListRow
+                  key={r.apt_seq}
+                  lead={
+                    <>
+                      <span className="mono w-7 shrink-0 pt-1.5 text-meta text-muted">{i + 1}</span>
+                      <FavButton aptSeq={r.apt_seq} on={favSet.has(r.apt_seq)} name={r.apt_nm} />
+                    </>
+                  }
+                  title={<Link href={`/complex/${encodeURIComponent(r.apt_seq)}`} className={TITLE_LINK}>{r.apt_nm}</Link>}
+                  value={<span className={main.tone === "ink" ? "" : toneCls[main.tone]}>{main.text}</span>}
+                  meta={<>{shortPlace(r.sigungu_name, r.umd_nm)} · {r.build_year ?? "-"}년{r.households != null && ` · ${formatCount(r.households)}세대`}</>}
+                  change={main.label}
+                  extra={metrics.filter((m) => m.key !== sort).map((m) => (
+                    <span key={m.key} className="tnum">{m.label} <span className={toneCls[m.tone]}>{m.text}</span></span>
+                  ))}
+                />
+              );
+            })}
+            {shown.length === 0 && <DealEmpty>조건에 맞는 단지가 없습니다.</DealEmpty>}
+          </DealList>
+          <div className="panel hidden overflow-x-auto lg:block">
             <table className="mono w-full min-w-[1040px] text-meta">
               <thead className="text-meta text-muted">
                 <tr className="text-right">
