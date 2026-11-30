@@ -88,7 +88,7 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
 
   return (
     <FilterScope>
-      <Link href="/complex" className="text-sm text-ink-2 hover:underline">← 단지 목록</Link>
+      <Link href="/complex" className="py-1.5 text-sm text-ink-2 hover:underline">← 단지 목록</Link>
       <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1">
         <h1 className="text-xl font-semibold">{complex.apt_nm}</h1>
         <FavButton aptSeq={complex.apt_seq} on={favs.includes(complex.apt_seq)} name={complex.apt_nm} size="lg" />

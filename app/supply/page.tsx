@@ -192,7 +192,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
                   <tr key={r.key} className={`border-t border-line text-right ${r.muted ? "text-muted" : ""}`}>
                     <td className={`py-1.5 text-left ${r.ym < now ? "text-muted" : ""}`}>{formatYm(r.ym)}</td>
                     <td className="text-left font-sans">
-                      {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="hover:underline">{r.name}</a> : r.name}
+                      {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="py-1.5 hover:underline">{r.name}</a> : r.name}
                       {r.note && <span className="ml-1.5 text-xs text-muted">{r.note}</span>}
                     </td>
                     <td className="text-left font-sans text-ink-2">{groupName.get(regionToGroupId.get(r.regionId)!)}</td>

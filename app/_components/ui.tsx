@@ -11,7 +11,8 @@ import { formatYm } from "@/lib/format";
 export function ComplexLink({ aptSeq, name, where, area, fav }: { aptSeq: string; name: string; where?: string; area?: number | null; fav?: boolean }) {
   const link = (
     <>
-      <Link href={`/complex/${encodeURIComponent(aptSeq)}${area == null ? "" : `?area=${area}`}`} className="font-medium hover:underline">{name}</Link>
+      {/* 인라인 링크의 위아래 여백은 줄 높이를 바꾸지 않고 터치 영역만 24px 이상으로 넓힌다 (WCAG 2.5.8) */}
+      <Link href={`/complex/${encodeURIComponent(aptSeq)}${area == null ? "" : `?area=${area}`}`} className="py-1.5 font-medium hover:underline">{name}</Link>
       {where != null && <span className="ml-1.5 text-xs text-muted">{where}</span>}
     </>
   );

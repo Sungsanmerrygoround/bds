@@ -79,7 +79,7 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
 
   return (
     <FilterScope>
-      <Link href="/complex" className="text-sm text-ink-2 hover:underline">← 단지</Link>
+      <Link href="/complex" className="py-1.5 text-sm text-ink-2 hover:underline">← 단지</Link>
       <h1 className="mb-3 mt-2 text-xl font-semibold">단지 비교</h1>
 
       <section className="panel mb-4 flex flex-col gap-3 px-4 py-3">

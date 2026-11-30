@@ -3,6 +3,7 @@ import { JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { NavLinks } from "./_components/NavLinks";
+import { ScrollRow } from "./_components/ScrollRow";
 import { GradientDefs } from "./_components/ui";
 import { formatEok } from "@/lib/format";
 import { getIngestStatus, getTicker, type TickerRow } from "@/lib/queries";
@@ -65,21 +66,24 @@ function kstShort(iso: string) {
 function Ticker({ rows }: { rows: TickerRow[] }) {
   return (
     <div className="border-b border-line">
-      <div className="mx-auto flex h-11 max-w-[1400px] items-center gap-6 overflow-x-auto whitespace-nowrap px-4 sm:px-6">
-        <Link href="/events?type=NEW_HIGH&n=3" className="cap shrink-0 !text-up hover:underline">▲ 최근 신고가</Link>
+      {/* 띠 높이(44px)는 그대로 두고 링크가 그 높이를 다 채워 터치 영역을 44px로 */}
+      <ScrollRow className="mx-auto flex h-11 max-w-[1400px] items-stretch gap-6 whitespace-nowrap px-4 sm:px-6">
+        <Link href="/events?type=NEW_HIGH&n=3" className="cap flex shrink-0 items-center !text-up hover:underline">▲ 최근 신고가</Link>
         {rows.map((r) => (
           <Link
             key={r.id}
             href={`/complex/${encodeURIComponent(r.apt_seq)}?area=${r.area_type}`}
-            className="flex shrink-0 items-baseline gap-2 text-[13px] hover:underline"
+            className="flex shrink-0 items-center text-[13px] hover:underline"
           >
-            <span className="text-ink">{r.complexes.apt_nm}</span>
-            <span className="mono text-muted">{r.area_type}㎡</span>
-            <span className="mono text-ink">{formatEok(r.price_man)}</span>
-            <span className="mono text-up">+{r.change_pct.toFixed(1)}%</span>
+            <span className="flex items-baseline gap-2">
+              <span className="text-ink">{r.complexes.apt_nm}</span>
+              <span className="mono text-muted">{r.area_type}㎡</span>
+              <span className="mono text-ink">{formatEok(r.price_man)}</span>
+              <span className="mono text-up">+{r.change_pct.toFixed(1)}%</span>
+            </span>
           </Link>
         ))}
-      </div>
+      </ScrollRow>
     </div>
   );
 }
