@@ -95,8 +95,8 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
           right={<ModeToggle mode={mode} onChange={setMode} />}
         />
         <p className={`${chartPad} mono text-caption leading-relaxed text-muted`}>
-          {avg && <>선 = 그달까지 3개월 월별 중위가를 거래 건수로 가중한 평균 · 점 = 그달 중위가 · </>}
-          점선 = 신고 기한(30일) 안이라 집계 중 · 색 태그 = 최신 · 회색 태그 = 고른 달
+          {/* 375px에서 한 줄(약 37자)에 들어가게. 평균은 월별 중위가의 거래 건수 가중 평균이라 '중위가'가 아니라 '평균' */}
+          {avg ? "선 3개월 평균(거래량 가중) · 점 그달 중위가 · 점선 집계 중" : "점선 집계 중(신고 30일 이내)"}
         </p>
         <div className={`${chartPad} ${readoutRow}`}>
           <span className="font-semibold text-ink">{longYm(hd.ym)}</span>
