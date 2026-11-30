@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { formatEok } from "../../lib/format";
 import { monthsBetween, recentMonths } from "../../lib/range";
 import type { Args } from "../args";
-import { check, getSettingNum, loadRegions, serviceClient, type Db } from "../db";
+import { check, getSettingNum, loadRegions, selectAll, serviceClient, type Db } from "../db";
 import { FatalApiError, type CallCounter } from "../http";
 import { fetchMonth, type Kind, type RawItem } from "../molit";
 import { normalizeRents, normalizeTrades, type Normalized, type Region, type RentRow, type TradeRow } from "../normalize";
@@ -92,51 +92,65 @@ export async function runDeals(args: Args) {
   const changedTradeIds: number[] = [];
   let errors = 0;
 
-  for (const lawd of lawdCodes) {
-    for (const ym of months) {
-      for (const kind of args.kinds) {
-        const run = check(
-          await db.from("ingest_runs")
-            .insert({ batch_id: batchId, job: args.job, source: kind, lawd_cd: lawd, deal_ymd: ym })
-            .select("id").single(),
-          "ingest_runs insert",
-        ) as { id: number };
-        const callsBefore = counter.calls;
-        try {
-          const items = await fetchMonth(kind, lawd, ym, counter);
-          const n = normalize(kind, items, regions, lawd, ym);
-          await upsertComplexes(db, n.complexes, kind);
-          const r = await storeMonth(db, kind, lawd, ym, n.rows);
-          if (kind === "trade") changedTradeIds.push(...r.changedIds);
-          const skipped = n.skipped.small_area + n.skipped.out_of_region;
-          check(await db.from("ingest_runs").update({
-            status: "ok", finished_at: new Date().toISOString(),
-            fetched: items.length, skipped, upserted: r.upserted, inserted: r.inserted,
-            marked_missing: r.markedMissing, api_calls: counter.calls - callsBefore,
-            error: r.missingGuardTripped ? "기존 행 20% 이상이 응답에서 사라져 missing 처리를 건너뜀" : null,
-          }).eq("id", run.id), "ingest_runs update");
-          console.log(`  ${kind} ${lawd} ${ym}: 응답 ${items.length} / 저장 ${r.upserted} (신규 ${r.inserted}) / 제외 ${skipped} / missing ${r.markedMissing}${r.missingGuardTripped ? " ⚠가드" : ""}`);
-        } catch (e) {
-          errors++;
-          const msg = (e as Error).message;
-          console.error(`  ✗ ${kind} ${lawd} ${ym}: ${msg}`);
-          annotateError(`${kind} ${lawd} ${ym}: ${msg}`);
-          await db.from("ingest_runs").update({
-            status: "error", finished_at: new Date().toISOString(),
-            api_calls: counter.calls - callsBefore, error: msg,
-          }).eq("id", run.id);
-          if (e instanceof FatalApiError) throw e; // 키 오류·호출 한도 초과: 계속해도 의미 없음
+  // 반복 중에 치명 오류(키 오류·호출 한도·DB 오류)로 던져도 이미 저장한 거래의 판단은 하고 나서 다시 던진다
+  let failure: unknown = null;
+  try {
+    for (const lawd of lawdCodes) {
+      for (const ym of months) {
+        for (const kind of args.kinds) {
+          const run = check(
+            await db.from("ingest_runs")
+              .insert({ batch_id: batchId, job: args.job, source: kind, lawd_cd: lawd, deal_ymd: ym })
+              .select("id").single(),
+            "ingest_runs insert",
+          ) as { id: number };
+          const callsBefore = counter.calls;
+          try {
+            const items = await fetchMonth(kind, lawd, ym, counter);
+            const n = normalize(kind, items, regions, lawd, ym);
+            await upsertComplexes(db, n.complexes, kind);
+            const r = await storeMonth(db, kind, lawd, ym, n.rows);
+            if (kind === "trade") changedTradeIds.push(...r.changedIds);
+            const skipped = n.skipped.small_area + n.skipped.out_of_region;
+            check(await db.from("ingest_runs").update({
+              status: "ok", finished_at: new Date().toISOString(),
+              fetched: items.length, skipped, upserted: r.upserted, inserted: r.inserted,
+              marked_missing: r.markedMissing, api_calls: counter.calls - callsBefore,
+              error: r.missingGuardTripped ? "기존 행 20% 이상이 응답에서 사라져 missing 처리를 건너뜀" : null,
+            }).eq("id", run.id), "ingest_runs update");
+            console.log(`  ${kind} ${lawd} ${ym}: 응답 ${items.length} / 저장 ${r.upserted} (신규 ${r.inserted}) / 제외 ${skipped} / missing ${r.markedMissing}${r.missingGuardTripped ? " ⚠가드" : ""}`);
+          } catch (e) {
+            errors++;
+            const msg = (e as Error).message;
+            console.error(`  ✗ ${kind} ${lawd} ${ym}: ${msg}`);
+            annotateError(`${kind} ${lawd} ${ym}: ${msg}`);
+            await db.from("ingest_runs").update({
+              status: "error", finished_at: new Date().toISOString(),
+              api_calls: counter.calls - callsBefore, error: msg,
+            }).eq("id", run.id);
+            if (e instanceof FatalApiError) throw e; // 키 오류·호출 한도 초과: 계속해도 의미 없음
+          }
         }
       }
     }
+  } catch (e) {
+    failure = e;
   }
 
   // 이벤트: 백필은 기준선이라 판단하지 않음. daily에서만 새로 들어온/바뀐 거래를 판단.
+  // 메모리의 이번 실행 목록만 쓰면, 저장 후 판단 전에 끊긴 실행의 거래가 다음 실행에서는 '기존 행'이라 영원히 빠진다(감사 M1).
+  // 그래서 최근 3일 안에 처음 본 거래도 함께 넘긴다. detect_events는 (거래, 종류)마다 on conflict do nothing이라 다시 넘겨도 중복이 없다.
   const validity = check(await db.rpc("refresh_event_validity"), "refresh_event_validity") as number;
   let created = 0;
-  if (args.job === "daily" && changedTradeIds.length > 0) {
-    for (let i = 0; i < changedTradeIds.length; i += 1000) {
-      created += check(await db.rpc("detect_events", { p_trade_ids: changedTradeIds.slice(i, i + 1000) }), "detect_events") as number;
+  if (args.job === "daily") {
+    const since = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const recent = await selectAll<{ id: number }>(
+      (a, b) => db.from("apt_trades").select("id").gte("first_seen_at", since).order("id").range(a, b),
+      "최근 수집 거래",
+    );
+    const ids = [...new Set([...changedTradeIds, ...recent.map((r) => r.id)])];
+    for (let i = 0; i < ids.length; i += 1000) {
+      created += check(await db.rpc("detect_events", { p_trade_ids: ids.slice(i, i + 1000) }), "detect_events") as number;
     }
   }
   if (created > 0) {
@@ -146,5 +160,6 @@ export async function runDeals(args: Args) {
     });
   }
   console.log(`\n완료: API 호출 ${counter.calls}회, 오류 ${errors}건, 이벤트 신규 ${created}건, 유효성 갱신 ${validity}건`);
+  if (failure) throw failure;
   if (errors > 0) process.exitCode = 1;
 }

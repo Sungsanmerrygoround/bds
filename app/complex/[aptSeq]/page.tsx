@@ -37,14 +37,15 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const range = resolveRange(sp);
 
-  const [complex, trades, rents, favs, infos] = await Promise.all([
-    getComplex(aptSeq),
+  // 단지가 있는지 먼저 본다: 형식만 맞는 없는 코드에 거래·전월세·기본정보 조회가 나가지 않게 (getComplex는 메타데이터와 react cache로 공유)
+  const complex = await getComplex(aptSeq);
+  if (!complex) notFound();
+  const [trades, rents, favs, infos] = await Promise.all([
     getComplexTrades(aptSeq, range.from, range.to),
     getComplexRents(aptSeq, range.from, range.to),
     getFavorites(),
     getComplexInfo([aptSeq]),
   ]);
-  if (!complex) notFound();
   const info = infos.get(aptSeq);
 
   // 면적 타입: 기간 내 거래 수 많은 순. 기본값은 매매가 가장 많은 타입.

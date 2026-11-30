@@ -55,8 +55,14 @@ export function rollingMedian(months: string[], deals: { ym: string; price: numb
 /** 계약 후 이 일수가 지나도 등기일이 없으면 '미등기'로 표시 (잔금이 길면 정상일 수 있어 넉넉히 잡음) */
 export const UNREGISTERED_DAYS = 180;
 
+/**
+ * 국토부 실거래 자료의 등기일은 2023년 계약부터 채워진다(2021~2022년 거래는 모두 비어 있음).
+ * 그 전 계약은 등기 여부를 알 수 없으므로 미등기로 보지 않는다. SQL repeat_sale_pairs(마이그레이션 23)도 같은 기준.
+ */
+export const RGST_PUBLISHED_FROM = "2023-01-01";
+
 export function isUnregistered(t: { deal_date: string; rgst_date: string | null; is_cancelled: boolean }, today: string): boolean {
-  if (t.rgst_date || t.is_cancelled) return false;
+  if (t.rgst_date || t.is_cancelled || t.deal_date < RGST_PUBLISHED_FROM) return false;
   return (Date.parse(today) - Date.parse(t.deal_date)) / 86_400_000 > UNREGISTERED_DAYS;
 }
 

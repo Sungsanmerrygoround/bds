@@ -43,7 +43,7 @@ export const daysBetween = (from: string, to: string) => Math.round((Date.parse(
 
 export function addMonths(ym: string, n: number): string {
   const idx = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(4)) - 1 + n;
-  return `${Math.floor(idx / 12)}${String((idx % 12) + 1).padStart(2, "0")}`;
+  return `${String(Math.floor(idx / 12)).padStart(4, "0")}${String((idx % 12) + 1).padStart(2, "0")}`;
 }
 
 /** from~to 모든 달 (양 끝 포함) */
@@ -62,8 +62,9 @@ export function byMonth<T extends { ym: string }, V>(months: string[], rows: T[]
   });
 }
 
+/** URL에서 받은 YYYYMM 검사: 연도 1900~2099, 월 01~12 (from=100001 같은 값이 수천 개월 계산이 되지 않게) */
 const isYm = (v: unknown): v is string =>
-  typeof v === "string" && /^\d{6}$/.test(v) && Number(v.slice(4)) >= 1 && Number(v.slice(4)) <= 12;
+  typeof v === "string" && /^(19|20)\d{4}$/.test(v) && Number(v.slice(4)) >= 1 && Number(v.slice(4)) <= 12;
 
 /**
  * 신고 기한(계약 후 30일) 때문에 이번 달과 지난달 거래는 아직 덜 집계돼 있다.
@@ -97,7 +98,7 @@ export function rangeLabel(r: MonthRange): string {
   return preset ? preset.label : `${r.from.slice(2, 4)}.${r.from.slice(4)}–${r.to.slice(2, 4)}.${r.to.slice(4)}`;
 }
 
-/** 프리셋 N개월 = 이번 달 포함 N개월. 잘못된 값은 기본(3년)으로. */
+/** 프리셋 N개월 = 이번 달 포함 N개월. 직접 지정은 보관 시작(DATA_START) 앞을 잘라낸다. 잘못된 값은 기본(3년)으로. */
 export function resolveRange(
   sp: { range?: string | string[]; from?: string | string[]; to?: string | string[] },
   now = new Date(),
@@ -105,7 +106,8 @@ export function resolveRange(
   const to = currentYm(now);
   if (isYm(sp.from)) {
     const end = isYm(sp.to) && sp.to <= to ? sp.to : to;
-    if (sp.from <= end) return { from: sp.from, to: end, key: "custom" };
+    const from = sp.from < DATA_START ? DATA_START : sp.from; // 보관 시작보다 앞은 데이터가 없다
+    if (from <= end) return { from, to: end, key: "custom" };
   }
   const preset = RANGE_PRESETS.find((p) => p.key === sp.range) ?? RANGE_PRESETS.find((p) => p.key === DEFAULT_RANGE)!;
   return { from: addMonths(to, -(preset.months - 1)), to, key: preset.key };

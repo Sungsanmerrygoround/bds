@@ -67,6 +67,10 @@ describe("isUnregistered", () => {
     expect(isUnregistered({ deal_date: "2026-01-01", rgst_date: "2026-03-01", is_cancelled: false }, "2026-09-30")).toBe(false);
     expect(isUnregistered({ deal_date: "2026-01-01", rgst_date: null, is_cancelled: true }, "2026-09-30")).toBe(false);
   });
+  it("등기일이 공개되기 전(2022년 이전) 계약은 등기일이 없어도 미등기가 아니다", () => {
+    expect(isUnregistered({ deal_date: "2022-12-31", rgst_date: null, is_cancelled: false }, "2026-09-30")).toBe(false);
+    expect(isUnregistered({ deal_date: "2023-01-01", rgst_date: null, is_cancelled: false }, "2026-09-30")).toBe(true);
+  });
 });
 
 describe("pctChange", () => {

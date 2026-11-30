@@ -3,14 +3,14 @@ import Link from "next/link";
 import { inputCls, outlineLinkCls } from "../_components/styles";
 import { ComplexLink, EmptyRow } from "../_components/ui";
 import { getFavorites } from "@/lib/favorites";
-import { findGroup, paramStr } from "@/lib/params";
+import { findGroup, searchParam } from "@/lib/params";
 import { getGroups, searchComplexes } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "단지 찾기" };
 
 export default async function ComplexSearchPage({ searchParams }: PageProps<"/complex">) {
   const sp = await searchParams;
-  const q = paramStr(sp.q)?.trim() ?? "";
+  const q = searchParam(sp.q);
   const [groups, favs] = await Promise.all([getGroups(), getFavorites()]);
   const groupId = findGroup(groups, sp.g)?.id ?? null;
   const rows = await searchComplexes(q, groupId);

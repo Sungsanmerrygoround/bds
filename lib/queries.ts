@@ -4,6 +4,8 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { db } from "./db";
+import { escapeLike } from "./params";
+import { RGST_PUBLISHED_FROM } from "./stats";
 import { check, selectAll } from "./supa";
 
 /**
@@ -121,7 +123,7 @@ async function countOf(q: PromiseLike<{ count: number | null; error: { message: 
 
 /**
  * 조건에 맞는 전체 건수 (쪽 나눔과 관계없이): 신고가·하락, 그리고 미등기
- * (unregBefore보다 앞선 계약 중 등기 정보 없고 해제되지 않은 거래 — lib/stats isUnregistered와 같은 기준).
+ * (등기일 공개 이후 ~ unregBefore 사이 계약 중 등기 정보 없고 해제되지 않은 거래 — lib/stats isUnregistered와 같은 기준).
  */
 export const getEventCounts = cached("getEventCounts", async (f: EventFilter, unregBefore: string): Promise<{ highs: number; drops: number; unreg: number }> => {
   const [highs, drops, unreg] = await Promise.all([
@@ -129,6 +131,7 @@ export const getEventCounts = cached("getEventCounts", async (f: EventFilter, un
     f.type === "NEW_HIGH" ? 0 : countOf(eventQuery(COUNT_SELECT, { ...f, type: "DROP" }, "exact"), "events count"),
     countOf(
       eventQuery(`${COUNT_SELECT}, apt_trades!inner(rgst_date, is_cancelled)`, f, "exact")
+        .gte("deal_date", RGST_PUBLISHED_FROM)
         .lt("deal_date", unregBefore)
         .is("apt_trades.rgst_date", null)
         .eq("apt_trades.is_cancelled", false),
@@ -176,7 +179,7 @@ export interface ComplexSearchRow {
 }
 
 export const searchComplexes = cached("searchComplexes", async (q: string, groupId: number | null): Promise<ComplexSearchRow[]> => {
-  const res = await db().rpc("complex_search", { p_q: q, p_group_id: groupId, p_limit: 100 });
+  const res = await db().rpc("complex_search", { p_q: escapeLike(q), p_group_id: groupId, p_limit: 100 });
   return check(res, "complex_search") as ComplexSearchRow[];
 });
 

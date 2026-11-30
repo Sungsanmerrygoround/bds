@@ -7,7 +7,7 @@ import { AREA_BAND_LABEL, BAND_OPTIONS, bandText, bandValue, parseBand } from "@
 import { getFavorites } from "@/lib/favorites";
 import { formatCount, formatEok, formatYm } from "@/lib/format";
 import { groupColor } from "@/lib/groups";
-import { isAptSeq, paramStr } from "@/lib/params";
+import { isAptSeq, paramStr, searchParam } from "@/lib/params";
 import { getComplexes, getComplexInfo, getComplexRents, getComplexTrades, searchComplexes } from "@/lib/queries";
 import { addMonths, currentYm, lastCompleteYm, monthsBetween, partialIndex, rangeLabel, resolveRange, ymOfDate } from "@/lib/range";
 import { isNewContract, jeonseRatio, median, rollingMedian } from "@/lib/stats";
@@ -29,7 +29,7 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
   const band = parseBand(sp.band);
   const metric = str("metric") === "jeonse" ? "jeonse" : "trade";
   const mode = str("view") === "index" ? "index" : "price";
-  const q = str("q")?.trim() ?? "";
+  const q = searchParam(sp.q);
 
   const from3 = addMonths(range.from, -2); // 이동 중위의 첫 달을 위해 2개월 앞부터
   const favs = await getFavorites();

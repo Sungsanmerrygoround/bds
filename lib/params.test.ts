@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGroup, findOption, groupLabel, groupOptions, groupValue, isAptSeq, pageIndex, paramStr, safeDecode, withParam } from "./params";
+import { escapeLike, findGroup, findOption, groupLabel, groupOptions, groupValue, isAptSeq, pageIndex, paramStr, safeDecode, SEARCH_MAX, searchParam, withParam } from "./params";
 
 describe("params", () => {
   it("paramStr: 문자열 하나만", () => {
@@ -61,5 +61,20 @@ describe("쪽 번호", () => {
     expect(withParam("/events", { m: "3", p: "2" }, "p", "3")).toBe("/events?m=3&p=3");
     expect(withParam("/events", { m: "3", p: "2" }, "p", null)).toBe("/events?m=3");
     expect(withParam("/events", { p: "2", x: ["a", "b"] }, "p", null)).toBe("/events");
+  });
+});
+
+describe("검색어", () => {
+  it("searchParam: 앞뒤 공백 제거, 최대 길이, 배열·없음은 빈 문자열", () => {
+    expect(searchParam("  고덕 ")).toBe("고덕");
+    expect(searchParam("가".repeat(100))).toHaveLength(SEARCH_MAX);
+    expect(searchParam(["a", "b"])).toBe("");
+    expect(searchParam(undefined)).toBe("");
+  });
+  it("escapeLike: %·_·백슬래시는 글자 그대로", () => {
+    expect(escapeLike("100%")).toBe("100\\%");
+    expect(escapeLike("a_b")).toBe("a\\_b");
+    expect(escapeLike("a\\b")).toBe("a\\\\b");
+    expect(escapeLike("고덕 아이파크")).toBe("고덕 아이파크");
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, addMonths, byMonth, currentYm, daysBetween, kstDateOf, lastCompleteYm, maxYm, minYm, monthEnd, monthsAgo, monthsBetween, monthStart, partialFromYm,
+  addDays, addMonths, byMonth, DATA_START, currentYm, daysBetween, kstDateOf, lastCompleteYm, maxYm, minYm, monthEnd, monthsAgo, monthsBetween, monthStart, partialFromYm,
   partialIndex, rangeLabel, recentMonths, resolveRange, ymOfDate,
 } from "./range";
 
@@ -63,6 +63,12 @@ describe("range", () => {
   });
   it("직접 지정: 잘못된 값·역순은 무시, 미래는 이번 달로", () => {
     expect(resolveRange({ from: "202401", to: "202406" }, now)).toEqual({ from: "202401", to: "202406", key: "custom" });
+    // 보관 시작 앞은 잘라내고, 연도가 이상하면 기본값 (감사 H1: from=100001이 12,000개월 계산이 되던 문제)
+    expect(resolveRange({ from: "201001", to: "202406" }, now)).toEqual({ from: DATA_START, to: "202406", key: "custom" });
+    expect(resolveRange({ from: "100001" }, now).key).toBe("3y");
+    expect(resolveRange({ from: "000101" }, now).key).toBe("3y");
+    expect(resolveRange({ from: "201001", to: "201506" }, now).key).toBe("3y"); // 잘라내면 끝보다 뒤
+    expect(addMonths("000101", 13)).toBe("000202");
     expect(resolveRange({ from: "202401", to: "203001" }, now).to).toBe("202609");
     expect(resolveRange({ from: "202413" }, now).key).toBe("3y");
     expect(resolveRange({ from: "202606", to: "202601" }, now).key).toBe("3y");

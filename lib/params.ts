@@ -5,6 +5,15 @@ type Param = string | string[] | undefined;
 /** 값이 문자열 하나일 때만 그 값 */
 export const paramStr = (v: Param): string | undefined => (typeof v === "string" ? v : undefined);
 
+/** 검색어 최대 길이: 단지 이름은 길어야 30자 안팎. 검색어는 조회 캐시 키가 되므로 끝없이 길게 받지 않는다 */
+export const SEARCH_MAX = 40;
+
+/** ?q= 검색어: 앞뒤 공백을 빼고 SEARCH_MAX자까지 */
+export const searchParam = (v: Param): string => (paramStr(v)?.trim() ?? "").slice(0, SEARCH_MAX);
+
+/** ILIKE 패턴에 넣을 검색어: %·_·\는 글자 그대로 찾도록 이스케이프 (Postgres LIKE 기본 이스케이프 문자는 \) */
+export const escapeLike = (q: string): string => q.replace(/[\\%_]/g, "\\$&");
+
 /** 선택지 중 URL 값과 같은 것 (없거나 모르는 값이면 undefined → 호출하는 쪽이 기본값을 고른다) */
 export function findOption<O extends { value: string }>(options: readonly O[], v: Param): O | undefined {
   return options.find((o) => o.value === v);
