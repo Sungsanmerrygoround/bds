@@ -19,12 +19,23 @@ export function useScrollFade<T extends HTMLElement>() {
     };
     update();
     el.addEventListener("scroll", update, { passive: true });
+    // 흐린 끝(--fade)에 걸친 항목에 키보드 포커스가 오면 흐림 밖으로 당겨 온다
+    const onFocus = (e: FocusEvent) => {
+      const t = e.target instanceof HTMLElement ? e.target.getBoundingClientRect() : null;
+      if (!t) return;
+      const box = el.getBoundingClientRect();
+      const fade = parseFloat(getComputedStyle(el).getPropertyValue("--fade")) || 0;
+      if (t.left < box.left + fade) el.scrollBy({ left: t.left - box.left - fade });
+      else if (t.right > box.right - fade) el.scrollBy({ left: t.right - box.right + fade });
+    };
+    el.addEventListener("focusin", onFocus);
     // 줄 폭뿐 아니라 항목 폭(글꼴 로딩 등)이 바뀌어도 다시 잰다
     const ro = new ResizeObserver(update);
     ro.observe(el);
     for (const c of el.children) ro.observe(c);
     return () => {
       el.removeEventListener("scroll", update);
+      el.removeEventListener("focusin", onFocus);
       ro.disconnect();
     };
   }, []);

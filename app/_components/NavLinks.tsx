@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { useScrollFade } from "./ScrollRow";
 
 const LINKS = [
@@ -20,6 +21,14 @@ const LINKS = [
 export function NavLinks() {
   const path = usePathname();
   const ref = useScrollFade<HTMLElement>();
+  // 좁은 화면에서 지금 화면의 탭이 오른쪽 밖에 있으면(★ 관심 등) 보이게 가로로만 스크롤
+  useEffect(() => {
+    const nav = ref.current;
+    const cur = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav || !cur) return;
+    const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect();
+    if (c.left < n.left || c.right > n.right) nav.scrollBy({ left: c.left - n.left - (n.width - c.width) / 2 });
+  }, [path, ref]);
   return (
     <nav ref={ref} aria-label="주요 화면" className="scroll-row -mx-4 flex w-[calc(100%+2rem)] gap-1 px-2 text-body sm:mx-0 sm:w-auto sm:px-0">
       {LINKS.map((l) => {

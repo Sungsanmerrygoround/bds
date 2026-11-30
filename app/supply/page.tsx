@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../_components/Filters";
 import { Legend, SupplyChart, type SupplyPoint } from "../_components/Charts";
 import { SupplyJeonse } from "../_components/SupplyJeonse";
-import { Badge, Card, EmptyRow, PageHeader, Stat, toneText } from "../_components/ui";
+import { Badge, Card, EmptyRow, PageHeader, ScrollX, Stat, toneText } from "../_components/ui";
 import { DEFAULT_BAND } from "@/lib/area";
 import { deltaTone, formatCount, formatEok, formatHouseholds, formatPct, formatYm, shortYm } from "@/lib/format";
 import { findGroup, findOption, groupOptions, groupValue } from "@/lib/params";
@@ -139,7 +139,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
               입주 {offs(REACTION_BEFORE)}개월 전 평균 → 입주 전월~익월 평균. 새 아파트 전세 계약은 입주 1~2개월 전에 몰려서(계약일 기준) 이 구간을 &apos;입주장&apos;으로 봅니다.
               {groups.length > 1 && <>&apos;지역 흐름 제외&apos;는 같은 기간 다른 지역(그 기간 전세 값이 있는 곳) 평균 변화를 뺀 값입니다.</>}
             </p>
-            <div className="overflow-x-auto">
+            <ScrollX label="대규모 입주 전후 전세 변화 표">
               <table className="mono w-full min-w-[620px] text-meta">
                 <thead className="text-meta text-muted">
                   <tr className="text-right">
@@ -171,12 +171,12 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
                   {reactions.length === 0 && <EmptyRow cols={8} className="py-8">비교할 수 있는 대규모 입주(한 달 {REACTION_MIN}세대 이상)가 없습니다.</EmptyRow>}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           </div>
         </section>
 
         <Card title={`공고 ${shownProjects.length}건${shownManual.length > 0 ? ` · 직접 입력 ${shownManual.length}건` : ""}`}>
-          <div className="overflow-x-auto">
+          <ScrollX label="입주 공고 표">
             <table className="mono w-full min-w-[640px] text-meta">
               <thead className="text-meta text-muted">
                 <tr className="text-right">
@@ -208,7 +208,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
                 {list.length === 0 && <EmptyRow cols={5}>이 기간에 입주 예정 공고가 없습니다.</EmptyRow>}
               </tbody>
             </table>
-          </div>
+          </ScrollX>
           <p className="mt-2 text-caption text-muted">
             공고에 안 잡히는 입주(재건축 조합원분 등)와 재건축·재개발 이주는 DB의 manual_supply 표에 직접 넣으면 차트와 목록에 함께 나옵니다 (README의 &apos;입주 물량 직접 입력&apos;).
           </p>

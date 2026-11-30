@@ -51,11 +51,19 @@ export function Pager({ page, pages, hrefOf }: { page: number; pages: number; hr
   const btn = "flex min-h-10 items-center rounded border border-line px-3 text-body";
   return (
     <nav aria-label="쪽 넘김" className="mt-3 flex items-center justify-center gap-2">
-      {page > 0 ? <Link href={hrefOf(page - 1)} className={`${btn} text-ink-2 hover:bg-wash`}>← 이전</Link> : <span className={`${btn} text-muted opacity-50`}>← 이전</span>}
+      {page > 0 ? <Link href={hrefOf(page - 1)} className={`${btn} text-ink-2 hover:bg-wash`}>← 이전</Link> : <span aria-disabled="true" className={`${btn} text-muted opacity-50`}>← 이전</span>}
       <span className="mono px-2 text-body text-ink-2">{page + 1} / {pages}</span>
-      {page < pages - 1 ? <Link href={hrefOf(page + 1)} className={`${btn} text-ink-2 hover:bg-wash`}>다음 →</Link> : <span className={`${btn} text-muted opacity-50`}>다음 →</span>}
+      {page < pages - 1 ? <Link href={hrefOf(page + 1)} className={`${btn} text-ink-2 hover:bg-wash`}>다음 →</Link> : <span aria-disabled="true" className={`${btn} text-muted opacity-50`}>다음 →</span>}
     </nav>
   );
+}
+
+/**
+ * 가로로 넘칠 수 있는 표 감싸기. 안에 링크가 없는 표도 키보드로 스크롤할 수 있게 포커스를 받고(tabIndex),
+ * 스크린 리더에는 이름 있는 영역으로 알린다 (WCAG 2.1.1, axe scrollable-region-focusable)
+ */
+export function ScrollX({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label}>{children}</div>;
 }
 
 /** 차트 아래 접어 둔 표 */
@@ -63,7 +71,7 @@ export function TableDetails({ summary = "표로 보기", children }: { summary?
   return (
     <details className="panel px-4 py-3 text-body">
       <summary className="flex min-h-8 cursor-pointer items-center text-ink-2">{summary}</summary>
-      <div className="overflow-x-auto">{children}</div>
+      <ScrollX label={summary}>{children}</ScrollX>
     </details>
   );
 }
