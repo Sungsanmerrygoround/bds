@@ -1,6 +1,5 @@
 -- =========================================================
--- 초안 — 사용자 승인 전. 운영 DB에 적용(npm run db:push) 금지.
--- 설계: docs/design/repeat-sales-index.md
+-- 설계: docs/design/repeat-sales-index.md (2026-11-30 승인)
 --
 -- 같은 단지 반복 거래 지수 (repeat-sales)
 -- 중위가는 그달 어떤 단지가 많이 팔렸는지(구성)에 따라 튄다. 같은 단지·같은 전용면적의
@@ -13,7 +12,7 @@
 --   * 이전 달이 36개월보다 오래되면 버린다 (노후·리모델링 등 단지 자체 변화가 섞인다)
 --   * 해제·정정, 직거래(가족 간 거래 등 시세와 먼 값), 계약 180일이 지나도 미등기인 거래는 뺀다
 --   * 기준(이전 달)도 같은 조건을 거친 거래의 중위가
--- 지수 계산(BMN 회귀 등)은 수집 작업(TS)이 이 결과를 받아서 하고 repeat_index_monthly에 쓴다.
+-- 지수 계산(BMN 회귀)은 수집 작업(ingest/jobs/repeat-index.ts, lib/repeatIndex.ts)이 하고 repeat_index_monthly에 쓴다.
 create function repeat_sale_pairs(p_group_id int, p_area_band smallint, p_from char(6))
 returns table (apt_seq text, area_type numeric, ym_prev char(6), ym char(6), log_ratio float8)
 language sql stable as $$
@@ -48,7 +47,18 @@ language sql stable as $$
       - (left(r.ym_prev, 4)::int * 12 + right(r.ym_prev, 2)::int) <= 36
 $$;
 
--- 계산 결과. 검증 단계에서는 두 방식(bmn, chain)을 모두 저장해 R-ONE과 비교한 뒤 하나만 남긴다.
+-- 수집 작업이 받는 형태: (이전 달, 이번 달)마다 로그 변화율 배열. 쌍이 수만 개라도 행은 천여 개라
+-- PostgREST 1000행 제한 안에서 몇 쪽이면 끝나고, 정렬이 고정돼 나눠 받아도 안전하다.
+create function repeat_sale_pair_groups(p_group_id int, p_area_band smallint, p_from char(6))
+returns table (ym_prev char(6), ym char(6), log_ratios float8[])
+language sql stable as $$
+  select p.ym_prev, p.ym, array_agg(p.log_ratio order by p.log_ratio)
+  from repeat_sale_pairs(p_group_id, p_area_band, p_from) p
+  group by p.ym_prev, p.ym
+  order by p.ym, p.ym_prev
+$$;
+
+-- 계산 결과. method는 비교용으로 두 방식(bmn = BMN 회귀, chain = 중위 변화율 연쇄)을 담을 수 있게 했고, 화면은 bmn만 쓴다.
 create table repeat_index_monthly (
   group_id    int      not null references region_groups(id),
   area_band   smallint not null default 0,  -- 0 = 전체 면적 (기본 키라 null 대신 0)
@@ -61,4 +71,5 @@ create table repeat_index_monthly (
 );
 alter table repeat_index_monthly enable row level security;
 
-revoke execute on function repeat_sale_pairs(int, smallint, char) from public, anon, authenticated;
+revoke execute on function repeat_sale_pairs(int, smallint, char)       from public, anon, authenticated;
+revoke execute on function repeat_sale_pair_groups(int, smallint, char) from public, anon, authenticated;

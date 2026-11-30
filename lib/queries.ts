@@ -574,6 +574,30 @@ export const getWeeklyIndex = cached("getWeeklyIndex", async (regionIds: number[
   );
 });
 
+// ---------- 같은 단지 반복 거래 지수 ----------
+
+export interface RepeatIndexRow {
+  ym: string;
+  value: number | null; // 보관 첫 달 = 100. 표본이 모자란 달은 null
+  pairs: number;
+}
+
+/**
+ * 수집 작업(repeat)이 계산해 둔 지수. band null = 전체 면적(표에는 0).
+ * 표가 아직 없으면(마이그레이션 22 적용 전) 빈 배열 — 화면은 패널을 숨긴다.
+ */
+export const getRepeatIndex = cached("getRepeatIndex", async (groupId: number, band: number | null): Promise<RepeatIndexRow[]> => {
+  const res = await db()
+    .from("repeat_index_monthly")
+    .select("ym, value, pairs")
+    .eq("group_id", groupId)
+    .eq("area_band", band ?? 0)
+    .eq("method", "bmn")
+    .order("ym");
+  if (res.error && ["PGRST205", "42P01"].includes(res.error.code)) return [];
+  return check(res, "repeat_index_monthly") as RepeatIndexRow[];
+});
+
 // ---------- 수집 상태 ----------
 
 // 매일 아침 수집하므로 30시간 넘게 성공 기록이 없으면 지연으로 본다

@@ -15,7 +15,7 @@ on:
       job:
         description: "실행할 작업"
         type: choice
-        options: [daily, supply, refresh, rates, index, kapt, check]
+        options: [daily, supply, refresh, rates, index, kapt, check, repeat]
         default: daily
 
 concurrency:
@@ -70,6 +70,9 @@ jobs:
       - name: 부동산원 주간 지수 (매일)
         if: ${{ !cancelled() && github.event.schedule == '10 22 * * *' }}
         run: npm run ingest -- index
+      - name: 같은 단지 반복 거래 지수 (매일, 실거래 수집 뒤 DB 안에서 계산)
+        if: ${{ !cancelled() && github.event.schedule == '10 22 * * *' }}
+        run: npm run ingest -- repeat
       - name: 데이터 점검 (매일, 수집은 성공했는데 거래 수 급감·대량 사라짐·지수/금리 정체면 경고만 — 실패·메일 없음)
         if: ${{ !cancelled() && github.event.schedule == '10 22 * * *' }}
         run: npm run ingest -- check

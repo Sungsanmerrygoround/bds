@@ -75,6 +75,7 @@ describe("화면이 부르는 집계 함수", () => {
     "select * from new_trades(now() - interval '7 days', null, 10, null)",
     "select * from new_rents(now() - interval '7 days', 1, 10, array['T-1'])",
     "select * from cancelled_trades(null, '2024-01-01', 10)",
+    "select * from repeat_sale_pair_groups(1, null, '202401')", // 수집 작업(repeat)이 부른다
   ])("%s", async (sql) => {
     await expect(db.query(sql)).resolves.toBeDefined();
   });
@@ -357,5 +358,53 @@ describe("cancelled_trades", () => {
     await db.query("update apt_trades set cancel_date = '2024-02-20' where id = $1", [c]);
     const r = await db.query<Record<string, unknown>>("select prev_max, prev_count, later_count, later_max from cancelled_trades(null, '2024-01-01', 100) where apt_seq = 'C-2'");
     expect(r.rows[0]).toEqual({ prev_max: null, prev_count: 0, later_count: 0, later_max: null });
+  });
+});
+
+describe("repeat_sale_pairs (같은 단지 반복 거래 지수)", () => {
+  it("같은 단지·전용면적의 가장 최근 이전 달 중위가와 짝, 같은 달·36개월 초과·직거래·해제·오래된 미등기(2023년~) 제외", async () => {
+    await db.exec(`insert into complexes (apt_seq, region_id, lawd_cd, apt_nm) values ('RS-1', 1, '41117', '반복1'), ('RS-2', 1, '41117', '반복2'), ('RS-3', 1, '41117', '반복3')`);
+    let n = 0;
+    const ins = (seq: string, date: string, price: number, o: { area?: number; direct?: boolean; cancelled?: boolean; rgst?: string | null } = {}) =>
+      db.query(
+        `insert into apt_trades (trade_key, apt_seq, region_id, lawd_cd, deal_ymd, deal_date, price_man, exclu_area, dealing_type, is_cancelled, rgst_date, raw)
+         values ($1, $2, 1, '41117', to_char($3::date, 'YYYYMM'), $3, $4, $5, $6, $7, $8, '{}')`,
+        [`rs${n++}`, seq, date, price, o.area ?? 84.97, o.direct ? "직거래" : "중개", o.cancelled ?? false, "rgst" in o ? o.rgst : date],
+      );
+    // RS-1 85.0㎡: 2018-01 두 건(중위 10000) → 2018-03 11000. 같은 달 직거래·해제는 빠진다
+    await ins("RS-1", "2018-01-05", 9000);
+    await ins("RS-1", "2018-01-20", 11000);
+    await ins("RS-1", "2018-03-10", 11000);
+    await ins("RS-1", "2018-03-11", 5000, { direct: true });
+    await ins("RS-1", "2018-03-12", 20000, { cancelled: true });
+    // RS-1 59.9㎡는 다른 칸: 2018-02 6000 → 2018-04 6600
+    await ins("RS-1", "2018-02-01", 6000, { area: 59.9 });
+    await ins("RS-1", "2018-04-01", 6600, { area: 59.9 });
+    // RS-2: 2014-01 → 2018-02는 49개월이라 버림, 2018-02 두 건은 같은 달이라 짝 없음.
+    // 2022년까지는 자료에 등기일이 없으므로 등기일 없는 2018-05도 넣는다 (중위 8100 대비)
+    await ins("RS-2", "2014-01-10", 5000);
+    await ins("RS-2", "2018-02-10", 8000);
+    await ins("RS-2", "2018-02-20", 8200);
+    await ins("RS-2", "2018-05-01", 8910, { rgst: null });
+    // RS-3: 2023년부터는 계약 180일이 지나도 등기일이 없으면 뺀다
+    await ins("RS-3", "2023-01-10", 10000);
+    await ins("RS-3", "2023-06-10", 20000, { rgst: null });
+    const r = await db.query<{ apt_seq: string; area_type: string; ym_prev: string; ym: string; ratio: string }>(
+      `select apt_seq, area_type::text, ym_prev, ym, round(exp(log_ratio)::numeric, 4)::text ratio
+       from repeat_sale_pairs(1, null, '201801') where apt_seq like 'RS-%' order by apt_seq, area_type, ym`);
+    expect(r.rows).toEqual([
+      { apt_seq: "RS-1", area_type: "59.9", ym_prev: "201802", ym: "201804", ratio: "1.1000" },
+      { apt_seq: "RS-1", area_type: "85.0", ym_prev: "201801", ym: "201803", ratio: "1.1000" },
+      { apt_seq: "RS-2", area_type: "85.0", ym_prev: "201802", ym: "201805", ratio: "1.1000" },
+    ]);
+    // 면적대 필터, (이전 달, 이번 달) 묶음
+    const b = await db.query<{ n: number }>("select count(*)::int n from repeat_sale_pairs(1, 59::smallint, '201801') where apt_seq like 'RS-%'");
+    expect(b.rows[0].n).toBe(1);
+    // 묶음은 개별 쌍을 (이전 달, 이번 달)로 센 것과 같다 (다른 테스트의 거래도 섞여 있어 개수로 대조)
+    const g = await db.query<{ ym_prev: string; ym: string; log_ratios: number[] }>("select * from repeat_sale_pair_groups(1, 84::smallint, '201801')");
+    const p = await db.query<{ ym_prev: string; ym: string; n: number }>(
+      "select ym_prev, ym, count(*)::int n from repeat_sale_pairs(1, 84::smallint, '201801') group by 1, 2 order by 2, 1");
+    expect(g.rows.map((x) => [x.ym_prev, x.ym, x.log_ratios.length])).toEqual(p.rows.map((x) => [x.ym_prev, x.ym, x.n]));
+    expect(g.rows.some((x) => x.ym_prev === "201802" && x.ym === "201805")).toBe(true);
   });
 });

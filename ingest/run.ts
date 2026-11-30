@@ -6,6 +6,7 @@
 //   npm run ingest -- rates                     한국은행 기준금리·주담대 금리 (2021-10~, 월별)
 //   npm run ingest -- index                     부동산원 주간 매매·전세 지수 (2021-09~ 전체 재수집, 발표 후 정정 반영)
 //   npm run ingest -- check                     수집 결과 점검(성공했는데 데이터가 이상한지): 거래 수 급감·응답에서 대량으로 사라짐·지수/금리 정체 → 경고만 (실패·메일 없음)
+//   npm run ingest -- repeat                    같은 단지 반복 거래 지수 계산(DB의 거래로, 외부 호출 없음) → repeat_index_monthly (--dry: 저장 없이 결과만)
 //   npm run ingest -- kapt                      K-apt 단지 기본정보(세대수·동수·주차 등): 없는·오래된 단지만 받아 캐시 → 짝짓기 (--dry: 저장 없이 결과만)
 // 옵션: --lawd 41117,41131  --from 202607 --to 202607  --kind trade|rent  --dry(DB 없이 결과만 출력)
 
@@ -17,6 +18,7 @@ import { runCheck } from "./jobs/check";
 import { runDeals, runDry } from "./jobs/deals";
 import { runKapt } from "./jobs/kapt";
 import { runRates } from "./jobs/rates";
+import { runRepeatIndex } from "./jobs/repeat-index";
 import { runSupply } from "./jobs/supply";
 import { runIndex } from "./jobs/weekly-index";
 import { annotateError } from "./runlog";
@@ -38,6 +40,7 @@ async function main() {
 async function runJob(args: Args) {
   if (args.job === "rates") return runRates(args);
   if (args.job === "kapt") return runKapt(args);
+  if (args.job === "repeat") return runRepeatIndex(args);
   if (args.job === "index") return runIndex(args);
   if (args.job === "supply") return runSupply(args);
   if (args.dry) return runDry(args);
