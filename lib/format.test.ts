@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complexFacts, deltaTone, formatCount, formatDelta, formatHouseholds, shortDate, signedPct, yearAgoDelta } from "./format";
+import { complexFacts, deltaTone, eokNumber, formatCount, formatDelta, formatEok, formatHouseholds, shortDate, shortYm, signedPct, yearAgoDelta } from "./format";
 
 describe("단지 기본정보 표시", () => {
   it("formatHouseholds", () => {
@@ -48,5 +48,18 @@ describe("짧은 표시", () => {
   });
   it("shortDate", () => {
     expect(shortDate("2026-09-18")).toBe("26.09.18");
+  });
+});
+
+describe("억·연월 표시", () => {
+  it("eokNumber·formatEok: 만원 → 억 (소수 둘째 자리), 없으면 -", () => {
+    expect(eokNumber(82500)).toBe("8.25");
+    expect(formatEok(82500)).toBe("8.25억");
+    expect(eokNumber(null)).toBe("-");
+    expect(formatEok(undefined)).toBe("-");
+    expect(formatEok(Number.NaN)).toBe("-");
+  });
+  it("shortYm", () => {
+    expect(shortYm("202609")).toBe("26.09");
   });
 });

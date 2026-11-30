@@ -10,7 +10,7 @@ import { groupColor } from "@/lib/groups";
 import { isAptSeq, paramStr, searchParam } from "@/lib/params";
 import { getComplexes, getComplexInfo, getComplexRents, getComplexTrades, searchComplexes } from "@/lib/queries";
 import { addMonths, currentYm, lastCompleteYm, monthsBetween, partialIndex, rangeLabel, resolveRange, ymOfDate } from "@/lib/range";
-import { isNewContract, jeonseRatio, median, rollingMedian } from "@/lib/stats";
+import { isJeonse, isNewContract, jeonseRatio, median, rollingMedian } from "@/lib/stats";
 
 // 단지 비교: 최대 5개 단지의 같은 면적 구간 가격을 한 차트에.
 // 단지는 한 달 거래가 적어 달마다 '그 달 포함 최근 3개월 거래의 중위값'으로 그린다.
@@ -52,10 +52,12 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
   const rows = valid.map((id) => {
     const [trades, rents] = data[ids.indexOf(id)];
     const t = trades.filter((r) => !r.is_cancelled && !r.missing_since && inBand(r.area_band));
-    const j = rents.filter((r) => r.rent_type === "전세" && isNewContract(r) && inBand(r.area_band)); // 전세는 갱신 제외
+    const j = rents.filter((r) => isJeonse(r) && isNewContract(r) && inBand(r.area_band)); // 전세는 갱신 제외
     const deals = metric === "trade" ? t.map((r) => ({ ym: ymOfDate(r.deal_date), price: r.price_man })) : j.map((r) => ({ ym: ymOfDate(r.deal_date), price: r.deposit_man }));
     const rolled = rollingMedian(windowMonths, deals).slice(2);
-    const counts = months.map((m) => deals.filter((d) => d.ym === m).length);
+    const perMonth = new Map<string, number>();
+    for (const d of deals) perMonth.set(d.ym, (perMonth.get(d.ym) ?? 0) + 1);
+    const counts = months.map((m) => perMonth.get(m) ?? 0);
     const tr = t.filter((r) => ymOfDate(r.deal_date) >= range.from);
     const isRecent = (r: { deal_date: string }) => ymOfDate(r.deal_date) >= recentFrom && ymOfDate(r.deal_date) <= lastDone;
     const recentTrade = median(t.filter(isRecent).map((r) => r.price_man));

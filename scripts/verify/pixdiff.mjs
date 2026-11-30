@@ -8,7 +8,8 @@ import fs from "node:fs";
 
 // 설치된 Playwright 브라우저를 쓰려면 비워 두고, 다른 크로미움을 쓰려면 PW_CHROMIUM에 실행 파일 경로
 const EXE = process.env.PW_CHROMIUM || undefined;
-const PROD = "https://bds-black.vercel.app";
+// 비교 기준(바꾸기 전 코드). 기본은 운영, BASE_URL로 다른 서버(예: 리팩터링 전 커밋의 로컬 빌드)를 줄 수 있다
+const PROD = process.env.BASE_URL || "https://bds-black.vercel.app";
 const LOCAL = process.argv[2];
 const onlyArg = process.argv.indexOf("--only");
 const only = onlyArg > 0 ? new Set(process.argv[onlyArg + 1].split(",")) : null;

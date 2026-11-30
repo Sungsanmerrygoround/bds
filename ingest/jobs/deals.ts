@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { formatEok } from "../../lib/format";
 import { monthsBetween, recentMonths } from "../../lib/range";
+import { isJeonse } from "../../lib/stats";
 import type { Args } from "../args";
 import { check, getSettingNum, loadRegions, selectAll, serviceClient, type Db } from "../db";
 import { FatalApiError, type CallCounter } from "../http";
@@ -35,7 +36,7 @@ function printTrades(n: Normalized<TradeRow>) {
 
 function printRents(n: Normalized<RentRow>) {
   const t = n.rows;
-  const jeonse = t.filter((r) => r.monthly_rent_man === 0).length;
+  const jeonse = t.filter(isJeonse).length;
   console.log(`  전세 ${jeonse}건 / 월세 ${t.length - jeonse}건`);
   for (const r of t.slice(0, 5)) {
     console.log(`  ${r.deal_date} ${nameOf(n, r.apt_seq)} ${r.exclu_area}㎡ ${r.floor}층 보증금 ${formatEok(r.deposit_man)} 월 ${r.monthly_rent_man}만 ${r.contract_type ?? ""}`);

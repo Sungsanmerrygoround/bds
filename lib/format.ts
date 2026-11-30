@@ -1,7 +1,13 @@
+/** 만원 → "12.35" (억 단위 숫자만, 소수 둘째 자리). 단위를 따로 작게 붙이는 통계 카드용 */
+export function eokNumber(man: number | null | undefined): string {
+  if (man == null || !Number.isFinite(man)) return "-";
+  return (man / 10000).toFixed(2);
+}
+
 /** 만원 → "12.35억" (소수 둘째 자리) */
 export function formatEok(man: number | null | undefined): string {
-  if (man == null || !Number.isFinite(man)) return "-";
-  return `${(man / 10000).toFixed(2)}억`;
+  const n = eokNumber(man);
+  return n === "-" ? n : `${n}억`;
 }
 
 /** 202607 → "2026.07" */

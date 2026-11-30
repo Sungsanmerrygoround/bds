@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changePct, linearY, monotoneSlopes, niceTicks, rebase, rollingWeighted, runs, seriesPaths, spreadLabels, timeScale, toIndex, weekScale, weeklyValues } from "./chart";
+import { changePct, linearY, meanSeries, monotoneSlopes, monthEndValues, niceTicks, rebase, rebaseAt, rollingWeighted, runs, seriesPaths, spreadLabels, timeScale, toIndex, weekScale, weeklyValues } from "./chart";
 import { monthsBetween } from "./range";
 
 describe("chart", () => {
@@ -28,6 +28,27 @@ describe("chart", () => {
     expect(b[0]).toBeCloseTo(200 / 3, 9);
     expect(b[1]).toBeCloseTo(400 / 3, 9);
     expect(toIndex([null, null])).toEqual([null, null]);
+  });
+
+  it("rebaseAt·meanSeries: 고른 자리 = 100, 자리별 평균은 하나라도 비면 null", () => {
+    expect(rebaseAt([50, 100, null, 150], 1)).toEqual([50, 100, null, 150]);
+    expect(rebaseAt([50, 200, 100], 2)).toEqual([50, 200, 100]);
+    expect(rebaseAt([null, 4, 6], 0)).toEqual([null, null, null]); // 기준 자리가 비면 모두 null
+    expect(rebase([null, 4, 6])).toEqual([null, 100, 150]);
+    expect(meanSeries([[100, 110, null], [100, 130, 120]])).toEqual([100, 120, null]);
+    expect(meanSeries([])).toEqual([]);
+  });
+
+  it("monthEndValues: 지역·종류별 그달 마지막 주 값", () => {
+    const rows = [
+      { region_id: 1, kind: "sale", week_date: "2026-01-05", value: 100 },
+      { region_id: 1, kind: "sale", week_date: "2026-01-26", value: 101 },
+      { region_id: 2, kind: "sale", week_date: "2026-01-26", value: 90 },
+      { region_id: 1, kind: "jeonse", week_date: "2026-01-26", value: 70 },
+      { region_id: 1, kind: "sale", week_date: "2026-03-02", value: 103 },
+    ];
+    expect(monthEndValues(rows, 1, "sale", ["202601", "202602", "202603"])).toEqual([101, null, 103]);
+    expect(monthEndValues(rows, 2, "sale", ["202601"])).toEqual([90]);
   });
 
   it("rollingWeighted: 최근 3개월 중위가를 거래 건수로 가중, 거래 적은 달은 덜 반영", () => {

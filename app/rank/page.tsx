@@ -108,7 +108,7 @@ export default async function RankPage({ searchParams }: PageProps<"/rank">) {
                     </td>
                     <td className="px-2 text-ink-2">{r.build_year ?? "-"}</td>
                     <td className="px-2 text-ink-2">{formatCount(r.households)}</td>
-                    <td className="px-2 font-medium">{(r.ppa_12m / 10000).toFixed(2)}억</td>
+                    <td className="px-2 font-medium">{formatEok(r.ppa_12m)}</td>
                     <td className="px-2">{formatEok(r.median_12m)}</td>
                     <td className="px-2 text-ink-2" title={`전세 ${r.jeonse_count_12m}건 (갱신 제외)`}>{formatEok(r.jeonse)}</td>
                     <td className="px-2">{r.ratio == null ? "-" : `${r.ratio.toFixed(0)}%`}</td>

@@ -5,6 +5,7 @@
 // 부동산원 주간 매매지수(월말 주 값)와 월간 변화의 방향·상관, 누적 변화를 비교하고, 기존 월별 중위가와도 견준다.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { meanSeries, monthEndValues, rebaseAt } from "../lib/chart";
 import { DATA_START, partialFromYm } from "../lib/range";
 import { repeatIndex, type PairGroup, type RepeatMethod } from "../lib/repeatIndex";
 import { latestBackup, restoreIntoPglite } from "./db-backup";
@@ -42,17 +43,12 @@ async function main() {
 
   const report: string[][] = [];
   for (const g of groups) {
-    // 부동산원: 구마다 월말 주 값, 구가 둘이면 첫 공통 달로 맞춘 뒤 평균
-    const w = (await db.query<{ region_id: number; ym: string; value: string }>(
-      `select p.region_id, to_char(p.week_date, 'YYYYMM') ym, p.value::text value
+    // 부동산원: 구마다 월말 주 값, 구가 둘이면 첫 공통 달로 맞춘 뒤 평균 (화면 패널과 같은 lib/chart 함수)
+    const weekly = (await db.query<{ region_id: number; kind: string; week_date: string; value: string }>(
+      `select p.region_id, p.kind, to_char(p.week_date, 'YYYY-MM-DD') week_date, p.value::text value
        from price_index_weekly p join regions r on r.id = p.region_id
-       where r.group_id = $1 and p.kind = 'sale' order by p.week_date`, [g.id])).rows;
-    const rebMonth = new Map<number, Map<string, number>>();
-    for (const r of w) {
-      const m = rebMonth.get(r.region_id) ?? new Map();
-      m.set(r.ym, Number(r.value));
-      rebMonth.set(r.region_id, m);
-    }
+       where r.group_id = $1 and p.kind = 'sale' order by p.week_date`, [g.id])).rows.map((r) => ({ ...r, value: Number(r.value) }));
+    const regionIds = [...new Set(weekly.map((r) => r.region_id))];
 
     for (const band of [null, 59, 84] as const) {
       const label = `${g.name} ${band ?? "전체"}`;
@@ -63,7 +59,9 @@ async function main() {
       const bmnPts = repeatIndex(pg, "bmn", partial);
       for (const p of bmnPts) dump.push({ group_id: g.id, area_band: band ?? 0, ym: p.ym, value: p.value, pairs: p.pairs });
       const months = bmnPts.map((p) => p.ym).filter((ym) => ym < partial);
-      const reb = avgRebased([...rebMonth.values()].map((m) => months.map((ym) => m.get(ym) ?? null)));
+      const rone = regionIds.map((id) => monthEndValues(weekly, id, "sale", months));
+      const common = months.findIndex((_, k) => rone.every((m) => m[k] != null));
+      const reb = common < 0 ? months.map(() => null) : meanSeries(rone.map((m) => rebaseAt(m, common)));
       const med = (await db.query<{ ym: string; trade_median: number | null }>(
         "select ym, trade_median from trend_monthly($1, $2, $3, $4)", [g.id, band, months[0], months.at(-1)])).rows;
       const medMap = new Map(med.map((r) => [r.ym, r.trade_median]));
@@ -97,15 +95,6 @@ async function main() {
   if (dumpTo) writeFileSync(dumpTo, JSON.stringify(dump));
   console.log(`\n집계 중인 달(${partial}~)은 뺐다. 방향 일치·상관은 두 지수 모두 값이 있는 달의 월간(3개월) 로그 변화로 계산.`);
   await db.close();
-}
-
-/** 구마다 첫 공통 달 = 100으로 맞춘 뒤 평균 */
-function avgRebased(list: Series[]): Series {
-  if (list.length === 0) return [];
-  const n = list[0].length;
-  const b = [...Array(n).keys()].find((k) => list.every((s) => s[k] != null));
-  if (b == null) return new Array(n).fill(null);
-  return [...Array(n).keys()].map((k) => (list.every((s) => s[k] != null) ? list.reduce((a, s) => a + (s[k]! / s[b]!) * 100, 0) / list.length : null));
 }
 
 function changes(s: Series, lag: number): Series {

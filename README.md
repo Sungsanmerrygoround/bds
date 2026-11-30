@@ -12,13 +12,13 @@
   - `/events` 신고가·하락(미등기 표시) · `/events/cancelled` 해제된 거래(계약 당시 신고가였던 해제) · `/complex` 단지(`/complex/compare` 단지 비교) · `/supply` 입주 물량(+입주 전후 전세, 직접 입력한 입주·이주)
   - `/watch` 관심 단지: ★로 저장, 로그인 없이 브라우저 쿠키(`bds_fav`)에 기기별로 보관
   - 넓은 화면은 왼쪽 필터 레일, 좁은 화면(1024px 미만)은 요약 칩 + 바텀시트
-- `lib/` 순수 로직(기간·면적 구간·차트 경로·순위 지표)과 서버 전용 DB 조회(`queries.ts`)
+- `lib/` 순수 로직(기간·면적 구간·차트 경로·순위 지표)과 서버 전용 DB 조회(`queries/`, 영역별 파일)
   - 화면 공통 부품은 `app/_components/ui.tsx`(단지 링크·빈 행·표로 보기 등), 입력칸·버튼 모양은 `styles.ts`
 - `scripts/verify/` 브라우저 화면 검사 도구(운영과 픽셀 비교, e2e 등 — 앱과 의존성 분리, 사용법은 그 폴더 README)
 
 ## 조회 캐시
 
-화면의 DB 조회 결과는 Vercel 데이터 캐시에 둔다(`lib/queries.ts`의 `cached`, 1시간). 수집이 끝나면 GitHub Actions가
+화면의 DB 조회 결과는 Vercel 데이터 캐시에 둔다(`lib/queries/cache.ts`의 `cached`, 1시간). 수집이 끝나면 GitHub Actions가
 `POST /api/revalidate`(헤더 `Authorization: Bearer <REVALIDATE_SECRET>`)를 불러 캐시를 비우므로, 수집 직후에도 새 데이터가 보인다.
 이 호출이 없거나 실패해도 1시간이 지나면 다음 요청이 이전 결과를 바로 받고 뒤에서 새로 조회한다.
 DB를 직접 고친 뒤(예: `manual_supply` 입력) 바로 보려면 같은 주소를 직접 부르면 된다.

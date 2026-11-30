@@ -4,6 +4,7 @@ import { useState } from "react";
 import { barPath, linearY, niceTicks, timeScale } from "@/lib/chart";
 import { formatEok, longYm, shortYm } from "@/lib/format";
 import { jeonseRatio } from "@/lib/stats";
+import type { TermPoint } from "@/lib/trend";
 import { FONT } from "./styles";
 import {
   axisLayout, chartPad, chartPanel, ChartTitle, Crosshair, fx, GridLines, HoverDot, pointerSelect, readoutRow, SeriesLine, Swatch, Tag,
@@ -12,17 +13,6 @@ import {
 
 // 추이 화면의 중위가·전세가율·거래량 차트. 세 차트가 같은 시간축과 크로스헤어를 공유한다.
 // 가격 축은 오른쪽(트레이딩 차트 관례), 최신 값과 크로스헤어 값은 축 위 태그로 표시.
-
-export interface TermPoint {
-  ym: string;
-  trade: number | null; // 만원
-  jeonse: number | null;
-  tradeCount: number;
-  jeonseCount: number;
-  partial: boolean; // 신고 기한 안이라 집계 중
-  tradeAvg: number | null; // 3개월 거래 건수 가중 평균 (만원)
-  jeonseAvg: number | null;
-}
 
 type Mode = "avg" | "month";
 

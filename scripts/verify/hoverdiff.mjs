@@ -3,7 +3,8 @@
 import { chromium } from "playwright";
 // 설치된 Playwright 브라우저를 쓰려면 비워 두고, 다른 크로미움을 쓰려면 PW_CHROMIUM에 실행 파일 경로
 const EXE = process.env.PW_CHROMIUM || undefined;
-const PROD = "https://bds-black.vercel.app";
+// 비교 기준(바꾸기 전 코드). 기본은 운영, BASE_URL로 다른 서버(예: 리팩터링 전 커밋의 로컬 빌드)를 줄 수 있다
+const PROD = process.env.BASE_URL || "https://bds-black.vercel.app";
 const LOCAL = process.argv[2];
 const PAGES = ["/", "/?g=3&band=59&range=5y", "/compare", "/compare?view=index", "/renewal", "/rent", "/rent?g=2&band=all", "/supply", "/supply?g=4&w=36",
   "/complex/41117-337?range=2y", "/complex/compare?ids=41117-337,11740-25&metric=jeonse"];

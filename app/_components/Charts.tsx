@@ -5,7 +5,7 @@ import {
   Tooltip, XAxis, YAxis,
 } from "recharts";
 import type { ReactNode } from "react";
-import { formatCount, formatHouseholds } from "@/lib/format";
+import { formatCount, formatHouseholds, shortYm } from "@/lib/format";
 import { FONT } from "./styles";
 
 // 공통: 가로축 = 시간. 월 단위 차트는 기간 내 모든 달을 채워 넣어 간격이 실제 시간과 같다.
@@ -20,7 +20,6 @@ const AXIS = { stroke: "var(--axis)", tick: { fill: "var(--muted)", fontSize: FO
 const eok = (man: number) => `${(man / 10000).toFixed(man >= 100000 ? 1 : 2)}억`;
 /** 축 눈금: 24억, 7.5억 (불필요한 0 없이) */
 const axisEok = (man: number) => `${Number((man / 10000).toFixed(1))}억`;
-const ymLabel = (ym: string) => `${ym.slice(2, 4)}.${ym.slice(4, 6)}`;
 
 /** 눈금: 8개 안팎이 되도록 1/3/6/12개월 간격, 1월 기준 정렬 */
 function monthTicks(months: string[]): string[] {
@@ -151,7 +150,7 @@ export function SupplyChart({ data, series, relocation = [], nowYm }: { data: Su
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 16, right: 16, bottom: 0, left: 4 }} barCategoryGap="15%" stackOffset="sign">
           <CartesianGrid vertical={false} stroke="var(--grid)" />
-          <XAxis dataKey="ym" ticks={monthTicks(data.map((d) => d.ym))} tickFormatter={ymLabel} {...AXIS} />
+          <XAxis dataKey="ym" ticks={monthTicks(data.map((d) => d.ym))} tickFormatter={shortYm} {...AXIS} />
           <YAxis width={56} axisLine={false} allowDecimals={false} tickFormatter={(v: number) => formatCount(Math.abs(v))} {...AXIS} />
           {relocation.length > 0 && <ReferenceLine y={0} stroke="var(--axis)" />}
           <ReferenceLine x={nowYm} stroke="var(--muted)" strokeDasharray="3 3" label={{ value: "이번 달", position: "top", fill: "var(--muted)", fontSize: FONT.caption }} />

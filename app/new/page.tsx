@@ -8,7 +8,7 @@ import { deltaTone, formatEok, formatPct, shortDate } from "@/lib/format";
 import { findGroup, findOption, groupOptions, groupValue } from "@/lib/params";
 import { getGroups, getNewRents, getNewTrades, NEW_DEAL_LIMIT, type NewRent, type NewTrade } from "@/lib/queries";
 import { addDays, daysBetween, kstDateOf, todayKst } from "@/lib/range";
-import { isNewContract, median, pctChange } from "@/lib/stats";
+import { isJeonse, isNewContract, median, pctChange } from "@/lib/stats";
 
 // 새로 신고된 거래: 수집에서 처음 본 날(first_seen_at) 기준.
 // 실거래는 계약 후 30일 안에 신고하므로 계약일 순 목록에서는 새 거래가 지난달 사이사이에 끼어 눈에 안 띈다.
@@ -110,7 +110,7 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
   const midChange = median(changes);
 
   // 전월세 요약
-  const jeonse = rents.filter((r) => r.monthly_rent_man === 0);
+  const jeonse = rents.filter(isJeonse);
   const renewals = rents.filter((r) => !isNewContract(r)).length;
 
   return (
@@ -214,7 +214,7 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
                 <DayRows groups={byDay(rents)} cols={8} unit="전월세">
                   {(r) => {
                     // 보증금 변동은 전세→전세 갱신만 (월세가 끼면 보증금만으로 비교할 수 없다)
-                    const chg = r.monthly_rent_man === 0 && !r.pre_monthly_rent_man ? pctChange(r.deposit_man, r.pre_deposit_man) : null;
+                    const chg = isJeonse(r) && !r.pre_monthly_rent_man ? pctChange(r.deposit_man, r.pre_deposit_man) : null;
                     return (
                       <tr key={r.id} className="border-t border-line text-right hover:bg-wash">
                         <td className="px-3 py-2 text-left">{shortDate(r.deal_date)}</td>

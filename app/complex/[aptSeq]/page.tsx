@@ -11,7 +11,7 @@ import { complexFacts, formatEok, formatPct } from "@/lib/format";
 import { isAptSeq, paramStr, safeDecode } from "@/lib/params";
 import { getComplex, getComplexInfo, getComplexRents, getComplexTrades } from "@/lib/queries";
 import { currentYm, monthsAgo, rangeLabel, resolveRange, todayKst } from "@/lib/range";
-import { isNewContract, isUnregistered, jeonseRatio, median, UNREGISTERED_DAYS } from "@/lib/stats";
+import { isJeonse, isNewContract, isUnregistered, jeonseRatio, median, UNREGISTERED_DAYS } from "@/lib/stats";
 
 const TABLE_ROWS = 50;
 const ts = (date: string) => Date.parse(`${date}T00:00:00Z`);
@@ -58,7 +58,7 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
   const t = trades.filter((r) => area == null || r.area_type === area);
   const rt = rents.filter((r) => area == null || r.area_type === area);
   const validTrades = t.filter((r) => !r.is_cancelled && !r.missing_since);
-  const jeonse = rt.filter((r) => r.rent_type === "전세");
+  const jeonse = rt.filter(isJeonse);
 
   const tradeDots: DealDot[] = validTrades.map((r) => {
     const ev = r.events.find((e) => !e.invalidated_at);

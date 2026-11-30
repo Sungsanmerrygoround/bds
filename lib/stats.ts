@@ -70,6 +70,9 @@ export function isUnregistered(t: { deal_date: string; rgst_date: string | null;
  * 갱신이 아닌 전월세 계약인가 (계약 구분이 없는 행은 신규로 본다 — SQL의 `contract_type is distinct from '갱신'`과 같은 기준).
  * 전세 중위가는 이 계약만으로 낸다: 갱신은 종전 보증금에 묶여 지금 시세보다 낮게 찍힌다.
  */
+/** 전세(월세 0). SQL apt_rents.rent_type 생성 열(monthly_rent_man = 0 → '전세')과 같은 기준 — 화면·수집이 모두 이것만 쓴다 */
+export const isJeonse = (r: { monthly_rent_man: number }) => r.monthly_rent_man === 0;
+
 export const isNewContract = (r: { contract_type: string | null }) => r.contract_type !== "갱신";
 
 /** 비중(%) = part ÷ total × 100. 표본(total)이 minTotal보다 적으면 null (적은 표본의 비율은 그리지 않는다) */

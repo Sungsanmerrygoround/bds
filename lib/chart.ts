@@ -1,4 +1,5 @@
 // 차트용 순수 함수: 단조 3차 곡선 경로, 눈금, 결측 구간 분리
+import { shortYm } from "./format";
 
 export type Pt = [number, number];
 
@@ -182,7 +183,7 @@ function scale(n: number, w: number, L0: number, R0: number, starts: number[], y
   const every = [1, 3, 6, 12].find((m) => slot * perMonth * m >= 44) ?? 12;
   const xTicks = starts
     .filter((i) => (month(i) - 1) % every === 0)
-    .map((i) => ({ i, label: every >= 6 ? `${ym(i).slice(2, 4)}.${ym(i).slice(4)}` : `${month(i)}월` }));
+    .map((i) => ({ i, label: every >= 6 ? shortYm(ym(i)) : `${month(i)}월` }));
   const jans = starts.filter((i) => month(i) === 1 && i > 0);
   const yearLabels = [...(jans.length === 0 || X(jans[0]) - X(0) >= 48 ? [0] : []), ...jans].map((i) => ({ i, label: ym(i).slice(0, 4) }));
   return { n, X, slot, xTicks, jans, yearLabels };
@@ -222,6 +223,29 @@ export function weeklyValues(
 
 /** 첫 값 = 100 으로 다시 맞춘 지수 (기간 시작 대비 상대 변화) */
 export function rebase(values: (number | null)[]): (number | null)[] {
-  const base = values.find((v): v is number => v != null);
+  return rebaseAt(values, values.findIndex((v) => v != null));
+}
+
+/** k번째 값 = 100 으로 다시 맞춘 지수. 그 자리 값이 없거나 0이면 모두 null */
+export function rebaseAt(values: (number | null)[], k: number): (number | null)[] {
+  const base = values[k];
   return values.map((v) => (v == null || !base ? null : (v / base) * 100));
+}
+
+/** 같은 길이 계열들의 자리별 평균. 한 계열이라도 비어 있는 자리는 null */
+export function meanSeries(list: (number | null)[][]): (number | null)[] {
+  if (list.length === 0) return [];
+  return list[0].map((_, k) => (list.every((s) => s[k] != null) ? list.reduce((a, s) => a + s[k]!, 0) / list.length : null));
+}
+
+/** 주간 지수 행에서 한 지역·한 종류의 월말 값(그달 마지막 주)을 months 순서로. rows는 주 순서로 정렬돼 있어야 한다 */
+export function monthEndValues(
+  rows: { region_id: number; kind: string; week_date: string; value: number }[],
+  regionId: number,
+  kind: string,
+  months: string[],
+): (number | null)[] {
+  const last = new Map<string, number>();
+  for (const r of rows) if (r.region_id === regionId && r.kind === kind) last.set(r.week_date.slice(0, 4) + r.week_date.slice(5, 7), r.value);
+  return months.map((ym) => last.get(ym) ?? null);
 }

@@ -1,4 +1,5 @@
 // 조회 기간(YYYYMM) 계산. URL: ?range=1y 또는 ?from=202301&to=202609
+import { shortYm } from "./format";
 
 export const RANGE_PRESETS = [
   { key: "6m", label: "6개월", months: 6 },
@@ -95,7 +96,7 @@ export function lastCompleteYm(now = new Date()): string {
 /** 화면 표시용 기간 이름: '3년' 또는 '24.01–24.06' */
 export function rangeLabel(r: MonthRange): string {
   const preset = RANGE_PRESETS.find((p) => p.key === r.key);
-  return preset ? preset.label : `${r.from.slice(2, 4)}.${r.from.slice(4)}–${r.to.slice(2, 4)}.${r.to.slice(4)}`;
+  return preset ? preset.label : `${shortYm(r.from)}–${shortYm(r.to)}`;
 }
 
 /** 프리셋 N개월 = 이번 달 포함 N개월. 직접 지정은 보관 시작(DATA_START) 앞을 잘라낸다. 잘못된 값은 기본(3년)으로. */
