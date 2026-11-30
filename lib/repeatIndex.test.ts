@@ -88,6 +88,17 @@ describe("repeatIndex", () => {
     expect(pts.every((p) => p.value == null)).toBe(true);
   });
 
+  it("면적대 제공 판단에서 집계 중인 달(partialFrom~)은 빼고 본다", () => {
+    // 14개월: 앞 6달은 판단 제외, 6~8월 30쌍, 9~13월 5쌍. 12~13월이 집계 중이면 판단 6달 중 3달 통과 → 절반이라 제공
+    const ms = monthsBetween("202401", "202502");
+    const n = (k: number) => (k <= 8 ? 30 : 5);
+    const g: PairGroup[] = ms.slice(1).map((ym, i) => ({ ym_prev: ms[i], ym, log_ratios: new Array(n(i + 1)).fill(0) }));
+    expect(repeatIndex(g, "bmn").every((p) => p.value == null)).toBe(true); // 8달 중 3달 → 미제공
+    const pts = repeatIndex(g, "bmn", ms[12]);
+    expect(pts[8].value).toBeCloseTo(100, 6);
+    expect(pts[9].value).toBeNull(); // 제공해도 20쌍 미만인 달은 비움
+  });
+
   it("빈 입력, 변화 없음", () => {
     expect(repeatIndex([])).toEqual([]);
     const flat: PairGroup[] = months.slice(1).map((ym, k) => ({ ym_prev: months[k], ym, log_ratios: new Array(30).fill(0) }));

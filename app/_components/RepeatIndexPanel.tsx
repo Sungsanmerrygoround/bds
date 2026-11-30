@@ -30,7 +30,11 @@ export async function RepeatIndexPanel({ group, band, from, to, partialFrom }: {
       <section className="panel px-4 py-3" aria-label={title}>
         <h2 className="font-semibold">{title} <span className="mono font-normal text-muted">{unit}</span></h2>
         <p className="mt-1 text-muted">
-          {anyValue ? "선택한 기간에는 같은 단지 거래 쌍이 적어 지수를 내지 않았습니다." : "이 면적대는 같은 단지 거래 쌍이 적어 지수를 내지 않습니다. 전체 면적·59㎡·84㎡에서 볼 수 있습니다."}
+          {anyValue
+            ? "선택한 기간에는 같은 단지 거래 쌍이 적어 지수를 내지 않았습니다. 기간을 늘려 보세요."
+            : band == null
+              ? "이 지역은 같은 단지 거래 쌍이 적어 지수를 내지 않습니다."
+              : "이 면적대는 같은 단지 거래 쌍이 적어 지수를 내지 않습니다. 전체 면적에서 보세요."}
         </p>
       </section>
     );
@@ -64,6 +68,7 @@ export async function RepeatIndexPanel({ group, band, from, to, partialFrom }: {
       note={`${months[b].slice(2, 4)}.${months[b].slice(4)} = 100`}
       months={months}
       partialFrom={pi < 0 ? months.length : pi}
+      focus={last} // 기본(집계 끝난 마지막 달)이 20쌍 미만이라 비어 있으면 읽기 줄이 '-'로 열리므로 값 있는 마지막 달
       series={[
         { key: "repeat", label: "같은 단지", color: "var(--series-1)", values: rebase(repeat) },
         { key: "reb", label: group.regions.length > 1 ? "부동산원(구 평균)" : "부동산원", color: "var(--ink-2)", values: reb },

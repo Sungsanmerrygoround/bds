@@ -60,7 +60,7 @@ async function main() {
       const pg = await pairsOf("repeat_sale_pairs", g.id, band);
       runs.push(["BMN", pg, "bmn"], ["중위 연쇄", pg, "chain"], ["BMN 저층 제외", await pairsOf("repeat_sale_pairs_nolow", g.id, band), "bmn"]);
 
-      const bmnPts = repeatIndex(pg, "bmn");
+      const bmnPts = repeatIndex(pg, "bmn", partial);
       for (const p of bmnPts) dump.push({ group_id: g.id, area_band: band ?? 0, ym: p.ym, value: p.value, pairs: p.pairs });
       const months = bmnPts.map((p) => p.ym).filter((ym) => ym < partial);
       const reb = avgRebased([...rebMonth.values()].map((m) => months.map((ym) => m.get(ym) ?? null)));
@@ -74,14 +74,14 @@ async function main() {
         report.push([label, name, `${c.n}`, pct(c.sign), c.corr1.toFixed(2), c.corr3.toFixed(2), cum(s, 12), cum(reb, 12), cum(s, 36), cum(reb, 36), c.vol.toFixed(2)]);
       };
       for (const [name, pairs, method] of runs) {
-        const pts = repeatIndex(pairs, method);
+        const pts = repeatIndex(pairs, method, partial);
         const byYm = new Map(pts.map((p) => [p.ym, p.value]));
         rowsFor(name, months.map((ym) => byYm.get(ym) ?? null));
       }
       rowsFor("월별 중위가", median);
 
       if (g.name === "영통" && band === 84) {
-        const pts = new Map(repeatIndex(pg, "bmn").map((p) => [p.ym, p]));
+        const pts = new Map(repeatIndex(pg, "bmn", partial).map((p) => [p.ym, p]));
         console.log("영통 84㎡, 2025-04~08: 중위가 vs 같은 단지 지수(BMN)");
         for (const ym of ["202504", "202505", "202506", "202507", "202508"]) {
           const p = pts.get(ym)!;

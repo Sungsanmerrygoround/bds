@@ -110,11 +110,11 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
         <div ref={ref} className="relative w-full select-none" style={{ height: PH + RH + XH + 4 }}>
           {w > 0 && priceVals.length > 0 && (
             <>
-              <svg width={w} height={PH} className="absolute left-0 top-0 block" role="img" aria-label="월별 매매·전세 중위가 차트" {...pointer}>
+              <svg width={w} height={PH} className="absolute left-0 top-0 block" role="img" aria-label={avg ? "매매·전세 중위가 3개월 평균 차트" : "월별 매매·전세 중위가 차트"} {...pointer}>
                 <GridLines ticks={pt} y={py} x0={L0} x1={w - R0} />
                 <YearMarks ts={ts} height={PH} />
-                {avg && <MonthDots values={rawJeon} x={X} y={py} color="var(--series-2)" />}
-                {avg && <MonthDots values={rawTrade} x={X} y={py} color="var(--series-1)" />}
+                {avg && <MonthDots values={rawJeon} x={X} y={py} partial={P} color="var(--series-2)" />}
+                {avg && <MonthDots values={rawTrade} x={X} y={py} partial={P} color="var(--series-1)" />}
                 <SeriesLine values={jeon} x={X} y={py} base={PH - PB} partial={P} color="var(--series-2)" area="grad-s2" width={2.25} />
                 <SeriesLine values={trade} x={X} y={py} base={PH - PB} partial={P} color="var(--series-1)" area="grad-s1" width={2.25} />
                 <Crosshair x={hx} height={PH} />
@@ -183,16 +183,19 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
   );
 }
 
-/** 3개월 평균 화면에서 그달 중위가를 옅은 점으로 */
-function MonthDots({ values, x, y, color }: {
+/** 3개월 평균 화면에서 그달 중위가를 옅은 점으로. 신고 기한 안인 달(partial~)은 선처럼 '덜 집계됨'이 보이게 속을 비운다 */
+function MonthDots({ values, x, y, partial, color }: {
   values: (number | null)[];
   x: (i: number) => number;
   y: (v: number) => number;
+  partial: number;
   color: string;
 }) {
   return (
-    <g fill={color} fillOpacity={0.45} aria-hidden="true">
-      {values.map((v, i) => (v == null ? null : <circle key={i} cx={fx(x(i))} cy={fx(y(v))} r={2.25} />))}
+    <g aria-hidden="true">
+      {values.map((v, i) => (v == null ? null : i < partial
+        ? <circle key={i} cx={fx(x(i))} cy={fx(y(v))} r={2.25} fill={color} fillOpacity={0.45} />
+        : <circle key={i} cx={fx(x(i))} cy={fx(y(v))} r={2.25} fill="none" stroke={color} strokeOpacity={0.6} />))}
     </g>
   );
 }

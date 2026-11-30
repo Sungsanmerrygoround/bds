@@ -25,9 +25,10 @@ const monthNo = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(4)
 
 /**
  * 반복 거래 지수. 반환은 첫 쌍의 이전 달부터 마지막 달까지 빠짐없는 달 목록.
- * 달의 절반 이상(앞 WARMUP달 제외)이 MIN_PAIRS 미만이면 그 면적대는 지수를 내지 않는다(모두 null).
+ * 달의 절반 이상이 MIN_PAIRS 미만이면 그 면적대는 지수를 내지 않는다(모두 null).
+ * 이 판단에서는 앞 WARMUP달(이전 거래를 찾을 기간이 짧음)과 partialFrom 이후(신고 기한 안이라 덜 집계됨)를 뺀다.
  */
-export function repeatIndex(groups: PairGroup[], method: RepeatMethod = "bmn"): RepeatPoint[] {
+export function repeatIndex(groups: PairGroup[], method: RepeatMethod = "bmn", partialFrom?: string): RepeatPoint[] {
   const valid = groups.filter((g) => g.log_ratios.length > 0 && g.ym_prev < g.ym);
   if (valid.length === 0) return [];
   const months = monthsBetween(valid.reduce((m, g) => (g.ym_prev < m ? g.ym_prev : m), valid[0].ym_prev), valid.reduce((m, g) => (g.ym > m ? g.ym : m), valid[0].ym));
@@ -46,7 +47,8 @@ export function repeatIndex(groups: PairGroup[], method: RepeatMethod = "bmn"): 
 
   const logIdx = method === "bmn" ? bmn(s, t, y, T) : chain(s, t, y, T);
 
-  const judged = pairs.slice(WARMUP);
+  const done = partialFrom == null ? T : months.filter((ym) => ym < partialFrom).length;
+  const judged = pairs.slice(WARMUP, done);
   const supported = judged.length > 0 && judged.filter((n) => n >= MIN_PAIRS).length * 2 >= judged.length;
   return months.map((ym, k) => ({
     ym,
