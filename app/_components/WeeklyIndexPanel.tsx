@@ -3,7 +3,7 @@ import { WeeklyChart, type WeeklySeries } from "./WeeklyChart";
 import { changePct, weeklyValues } from "@/lib/chart";
 import { signedPct } from "@/lib/format";
 import { getWeeklyIndex, type RegionGroup } from "@/lib/queries";
-import { monthEnd, monthStart } from "@/lib/range";
+import { addDays, monthEnd, monthStart } from "@/lib/range";
 
 // 추이 화면의 부동산원 주간 지수: 실거래(한 달 이상 늦음)보다 빠른 흐름.
 // 지역 그룹의 구마다 한 선 (구성남은 수정구 실선 + 중원구 점선). 매매·전세는 차트를 나눈다.
@@ -26,7 +26,7 @@ const shortGu = (name: string) => name.split(" ").at(-1)!;
 
 export async function WeeklyIndexPanel({ group, from, to }: { group: RegionGroup; from: string; to: string }) {
   // 1년 변동 계산용으로 기간 앞 1년도 받는다
-  const fetchFrom = new Date(Date.parse(monthStart(from)) - 371 * 86400_000).toISOString().slice(0, 10);
+  const fetchFrom = addDays(monthStart(from), -371);
   const rows = await getWeeklyIndex(group.regions.map((r) => r.id), ["sale", "jeonse"], fetchFrom, monthEnd(to));
   if (rows.length === 0) return null;
 

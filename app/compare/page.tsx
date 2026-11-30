@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "../_components/Filters";
+import { Dimmed, FilterScope, OptionList, RailLayout } from "../_components/Filters";
 import { CompareCharts, type CompareSeries } from "../_components/CompareCharts";
 import { PeakTable } from "../_components/PeakTable";
 import { MonthLabel, TableDetails } from "../_components/ui";
 import { WeeklyChart, type WeeklySeries } from "../_components/WeeklyChart";
-import { AREA_BAND_LABEL, BAND_OPTIONS, bandText, bandValue, parseBand } from "@/lib/area";
+import { BandOptions, PeriodOptions } from "../_components/FilterPresets";
+import { AREA_BAND_LABEL, bandText, parseBand } from "@/lib/area";
 import { formatEok, formatYm, shortYm } from "@/lib/format";
 import { groupColor } from "@/lib/groups";
 import { rebase, weeklyValues } from "@/lib/chart";
 import { getGroups, getTrend, getWeeklyIndex } from "@/lib/queries";
-import { byMonth, currentYm, DATA_START, lastCompleteYm, minYm, monthEnd, monthsBetween, monthStart, partialIndex, rangeLabel, resolveRange } from "@/lib/range";
+import { byMonth, DATA_START, lastCompleteYm, minYm, monthEnd, monthsBetween, monthStart, partialIndex, rangeLabel, resolveRange } from "@/lib/range";
 import { peakRecovery } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "지역 비교" };
@@ -71,8 +72,8 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
                 { value: "index", label: "지수", aside: "첫 3개월=100" },
               ]}
             />
-            <OptionList label="전용면적" param="band" value={bandValue(band)} cols={4} options={BAND_OPTIONS} />
-            <RangeList rangeKey={range.key} from={range.from} to={range.to} max={currentYm()} />
+            <BandOptions band={band} />
+            <PeriodOptions range={range} />
           </>
         }
       >

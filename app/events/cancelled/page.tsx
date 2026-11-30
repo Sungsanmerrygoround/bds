@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { EventTabs } from "../../_components/EventTabs";
 import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../../_components/Filters";
 import { Badge, ComplexLink, EmptyRow, PageHeader, Stat } from "../../_components/ui";
+import { GroupSelect } from "../../_components/FilterPresets";
 import { SAMPLE_OPTIONS } from "../options";
 import { formatEok, formatPct } from "@/lib/format";
-import { findGroup, findOption, groupOptions, groupValue } from "@/lib/params";
+import { findGroup, findOption } from "@/lib/params";
 import { CANCELLED_LIMIT, getCancelledTrades, getGroups, type CancelledTrade } from "@/lib/queries";
 import { daysBetween, monthsAgo } from "@/lib/range";
 import { median, pctChange } from "@/lib/stats";
@@ -52,7 +53,7 @@ export default async function CancelledPage({ searchParams }: PageProps<"/events
       <EventTabs active="/events/cancelled" />
       <FilterBar>
         <ParamSelect label="해제일" param="m" value={months} options={PERIODS} />
-        <ParamSelect label="지역" param="g" value={groupValue(groupId)} options={groupOptions(groups)} />
+        <GroupSelect groups={groups} groupId={groupId} />
         <ParamSelect label="비교 거래 수" param="n" value={String(minSamples)} options={SAMPLE_OPTIONS} />
         <ParamToggle label="직거래 제외" param="nodirect" checked={excludeDirect} />
         <ParamToggle label="신고가가 아닌 해제도 표시" param="all" checked={showAll} />

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { EventTabs } from "../_components/EventTabs";
 import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../_components/Filters";
 import { Badge, ComplexLink, EmptyRow, PageHeader, Pager } from "../_components/ui";
+import { GroupSelect } from "../_components/FilterPresets";
 import { SAMPLE_OPTIONS } from "./options";
 import { formatEok, formatPct } from "@/lib/format";
-import { findGroup, findOption, groupOptions, groupValue, PAGE_PARAM, pageIndex, withParam } from "@/lib/params";
+import { findGroup, findOption, PAGE_PARAM, pageIndex, withParam } from "@/lib/params";
 import { EVENT_PAGE, getEventCounts, getEvents, getGroups, type EventFilter, type EventRow } from "@/lib/queries";
 import { addDays, monthsAgo, todayKst } from "@/lib/range";
 import { isUnregistered, UNREGISTERED_DAYS } from "@/lib/stats";
@@ -55,7 +56,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/events">)
       <FilterBar>
         <ParamSelect label="계약일" param="m" value={months} options={PERIODS} />
         <ParamSelect label="유형" param="type" value={typeValue} options={TYPES} />
-        <ParamSelect label="지역" param="g" value={groupValue(groupId)} options={groupOptions(groups)} />
+        <GroupSelect groups={groups} groupId={groupId} />
         <ParamSelect label="비교 거래 수" param="n" value={minSamples} options={SAMPLE_OPTIONS} />
         <ParamToggle label="직거래 제외" param="nodirect" checked={excludeDirect} />
         <ParamToggle label="해제·정정된 거래 포함" param="invalid" checked={includeInvalid} />

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "../_components/Filters";
+import { Dimmed, FilterScope, RailLayout } from "../_components/Filters";
 import { MetricChart } from "../_components/MetricChart";
 import { RateChart } from "../_components/RateChart";
 import { Badge, ComplexLink, EmptyRow, MonthLabel, Stat, TableDetails } from "../_components/ui";
-import { BAND_OPTIONS, bandText, bandValue, parseBand } from "@/lib/area";
+import { BandOptions, GroupOptions, PeriodOptions } from "../_components/FilterPresets";
+import { bandText, parseBand } from "@/lib/area";
 import { formatEok, formatYm, shortYm, signedPct, yearAgoDelta } from "@/lib/format";
 import { sharePct } from "@/lib/stats";
 import { getGroups, getRenewal, getRenewalDrops, type RenewalRow } from "@/lib/queries";
-import { findGroup, groupLabel, groupOptions, groupValue } from "@/lib/params";
+import { findGroup, groupLabel } from "@/lib/params";
 import { addMonths, currentYm, lastCompleteYm, minYm, monthsBetween, monthStart, partialFromYm, partialIndex, rangeLabel, resolveRange } from "@/lib/range";
 
 // 전세 갱신 분석: 국토부 전월세 신고의 계약 구분(신규/갱신)·갱신요구권·종전 보증금으로
@@ -57,9 +58,9 @@ export default async function RenewalPage({ searchParams }: PageProps<"/renewal"
         summary={[groupLabel(group), bandText(band), rangeLabel(range)]}
         rail={
           <>
-            <OptionList label="지역" param="g" value={groupValue(groupId)} cols={2} options={groupOptions(groups)} />
-            <OptionList label="전용면적" param="band" value={bandValue(band)} cols={4} options={BAND_OPTIONS} />
-            <RangeList rangeKey={range.key} from={range.from} to={range.to} max={currentYm()} />
+            <GroupOptions groups={groups} groupId={groupId} />
+            <BandOptions band={band} />
+            <PeriodOptions range={range} />
           </>
         }
       >

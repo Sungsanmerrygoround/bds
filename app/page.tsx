@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "./_components/Filters";
+import { Dimmed, FilterScope, OptionList, RailLayout } from "./_components/Filters";
 import { PeakTable } from "./_components/PeakTable";
 import { RateChart } from "./_components/RateChart";
 import { RepeatIndexPanel } from "./_components/RepeatIndexPanel";
 import { WeeklyIndexPanel } from "./_components/WeeklyIndexPanel";
 import { TrendTerminal } from "./_components/TrendTerminal";
 import { MonthLabel, Spark, SparkBars, Stat, TableDetails, toneText } from "./_components/ui";
-import { AREA_BAND_LABEL, BAND_OPTIONS, bandText, bandValue, parseBand } from "@/lib/area";
+import { BandOptions, PeriodOptions } from "./_components/FilterPresets";
+import { AREA_BAND_LABEL, bandText, parseBand } from "@/lib/area";
 import { deltaTone, eokNumber, formatDelta, formatEok, formatYm, shortYm } from "@/lib/format";
 import { findGroup } from "@/lib/params";
 import { getGroups, getTrend } from "@/lib/queries";
-import { addMonths, currentYm, DATA_START, lastCompleteYm, minYm, monthsBetween, partialFromYm, rangeLabel, resolveRange } from "@/lib/range";
+import { addMonths, DATA_START, lastCompleteYm, minYm, monthsBetween, partialFromYm, rangeLabel, resolveRange } from "@/lib/range";
 import { jeonseRatio, pctChange, peakRecovery } from "@/lib/stats";
 import { termPoints, type TermPoint } from "@/lib/trend";
 
@@ -30,7 +31,6 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
   // 전세 기준: 기본은 갱신 제외(새로 계약하는 시세). 갱신 계약은 종전 보증금에 묶여 중위가를 낮춘다.
   const jeonseBasis = sp.jb === "all" ? "all" : "new";
 
-  const now = currentYm();
   const partialFrom = partialFromYm();
   const lastDone = lastCompleteYm();
 
@@ -77,10 +77,10 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
               cols={1}
               options={groups.map((g, i) => ({ value: String(g.id), label: g.name, aside: formatEok(groupLatest[i]) }))}
             />
-            <OptionList label="전용면적" param="band" value={bandValue(band)} cols={4} options={BAND_OPTIONS} />
+            <BandOptions band={band} />
             <OptionList label="전세 기준" param="jb" value={jeonseBasis} cols={2}
               options={[{ value: "new", label: "신규 계약", aside: "갱신 제외" }, { value: "all", label: "전체", aside: "갱신 포함" }]} />
-            <RangeList rangeKey={range.key} from={range.from} to={range.to} max={now} />
+            <PeriodOptions range={range} />
           </>
         }
       >

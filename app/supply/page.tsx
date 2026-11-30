@@ -3,9 +3,10 @@ import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../_co
 import { Legend, SupplyChart, type SupplyPoint } from "../_components/Charts";
 import { SupplyJeonse } from "../_components/SupplyJeonse";
 import { Badge, Card, EmptyRow, PageHeader, ScrollX, Stat, toneText } from "../_components/ui";
+import { GroupSelect } from "../_components/FilterPresets";
 import { DEFAULT_BAND } from "@/lib/area";
 import { deltaTone, formatCount, formatEok, formatHouseholds, formatPct, formatYm, shortYm } from "@/lib/format";
-import { findGroup, findOption, groupOptions, groupValue } from "@/lib/params";
+import { findGroup, findOption } from "@/lib/params";
 import { getGroups, getSupply, getTrend } from "@/lib/queries";
 import { groupColor } from "@/lib/groups";
 import { addMonths, byMonth, currentYm, DATA_START, lastCompleteYm, maxYm, minYm, monthsBetween, partialIndex } from "@/lib/range";
@@ -106,7 +107,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
       </PageHeader>
       <FilterBar>
         <ParamSelect label="기간" param="w" value={win.value} options={WINDOWS.map((w) => ({ value: w.value, label: w.label }))} />
-        <ParamSelect label="지역" param="g" value={groupValue(groupId)} options={groupOptions(groups)} />
+        <GroupSelect groups={groups} groupId={groupId} />
         <ParamToggle label="제외된 공고도 목록에 표시" param="excluded" checked={showExcluded} />
       </FilterBar>
 

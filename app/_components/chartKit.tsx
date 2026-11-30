@@ -150,7 +150,7 @@ export function HoverDot({ x, y, color, r = 4, ring = 2.5 }: { x: number; y: num
 }
 
 /** 선 계열: 확정 구간은 실선, partial 인덱스부터(집계 중) 점선. area를 주면 그 그라데이션(GradientDefs id)으로 아래를 채운다 */
-export function SeriesLine({ values, x, y, base, partial, color, width = 2, area }: {
+export function SeriesLine({ values, x, y, base, partial, color, width = 2, area, dash }: {
   values: (number | null)[];
   x: (i: number) => number;
   y: (v: number) => number;
@@ -159,12 +159,13 @@ export function SeriesLine({ values, x, y, base, partial, color, width = 2, area
   color: string;
   width?: number;
   area?: string;
+  dash?: string; // 선 전체를 점선으로 (같은 색 두 번째 계열 구분용, 예: 구성남 중원구)
 }) {
   const p = seriesPaths(values, x, y, base, partial);
   return (
     <g>
       {area && <path d={p.area} fill={`url(#${area})`} />}
-      <path d={p.solid} fill="none" stroke={color} strokeWidth={width} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={p.solid} fill="none" stroke={color} strokeWidth={width} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={dash} />
       <path d={p.dashed} fill="none" stroke={color} strokeWidth={width} strokeDasharray="3 4" strokeLinecap="round" />
     </g>
   );

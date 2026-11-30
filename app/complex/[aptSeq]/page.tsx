@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "../../_components/Filters";
+import { Dimmed, FilterScope, OptionList, RailLayout } from "../../_components/Filters";
 import { DealScatter, Legend, type DealDot } from "../../_components/Charts";
 import { FavButton } from "../../_components/FavButton";
 import { outlineLinkCls } from "../../_components/styles";
 import { Badge, Card, Stat } from "../../_components/ui";
+import { PeriodOptions } from "../../_components/FilterPresets";
 import { getFavorites } from "@/lib/favorites";
 import { complexFacts, formatEok, formatPct } from "@/lib/format";
 import { isAptSeq, paramStr, safeDecode } from "@/lib/params";
 import { getComplex, getComplexInfo, getComplexRents, getComplexTrades } from "@/lib/queries";
-import { currentYm, monthsAgo, rangeLabel, resolveRange, todayKst } from "@/lib/range";
+import { monthsAgo, rangeLabel, resolveRange, todayKst } from "@/lib/range";
 import { isJeonse, isNewContract, isUnregistered, jeonseRatio, median, UNREGISTERED_DAYS } from "@/lib/stats";
 
 const TABLE_ROWS = 50;
@@ -113,7 +114,7 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
         summary={[area == null ? "전체 면적" : `${area}㎡`, rangeLabel(range)]}
         rail={
           <>
-            <RangeList rangeKey={range.key} from={range.from} to={range.to} max={currentYm()} />
+            <PeriodOptions range={range} />
             <OptionList
               label="전용면적 · 기간 내 거래"
               param="area"

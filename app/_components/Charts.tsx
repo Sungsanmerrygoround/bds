@@ -6,6 +6,7 @@ import {
 } from "recharts";
 import type { ReactNode } from "react";
 import { formatCount, formatHouseholds, shortYm } from "@/lib/format";
+import { monthsBetween, ymOfDate } from "@/lib/range";
 import { FONT } from "./styles";
 
 // 공통: 가로축 = 시간. 월 단위 차트는 기간 내 모든 달을 채워 넣어 간격이 실제 시간과 같다.
@@ -88,10 +89,7 @@ function Dot(props: { cx?: number; cy?: number; payload?: DealDot; color: string
 export function DealScatter({ trades, jeonse, from, to }: { trades: DealDot[]; jeonse: DealDot[]; from: string; to: string }) {
   const start = Date.UTC(Number(from.slice(0, 4)), Number(from.slice(4)) - 1, 1);
   const end = Date.UTC(Number(to.slice(0, 4)), Number(to.slice(4)), 1);
-  const months: string[] = [];
-  for (let d = new Date(start); d.getTime() < end; d.setUTCMonth(d.getUTCMonth() + 1)) {
-    months.push(`${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
-  }
+  const months = monthsBetween(from, to);
   const ticks = monthTicks(months).map((ym) => Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(4)) - 1, 1));
   return (
     <div className="h-80 w-full">
@@ -100,7 +98,7 @@ export function DealScatter({ trades, jeonse, from, to }: { trades: DealDot[]; j
           <CartesianGrid vertical={false} stroke="var(--grid)" />
           <XAxis
             type="number" dataKey="t" domain={[start, end]} ticks={ticks} scale="time" {...AXIS}
-            tickFormatter={(v: number) => { const d = new Date(v); return `${String(d.getUTCFullYear()).slice(2)}.${String(d.getUTCMonth() + 1).padStart(2, "0")}`; }}
+            tickFormatter={(v: number) => shortYm(ymOfDate(new Date(v).toISOString()))}
           />
           <YAxis type="number" dataKey="price" tickFormatter={axisEok} width={56} axisLine={false} domain={["auto", "auto"]} {...AXIS} />
           <Tooltip

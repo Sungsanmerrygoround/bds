@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "../_components/Filters";
+import { Dimmed, FilterScope, RailLayout } from "../_components/Filters";
 import { MetricChart } from "../_components/MetricChart";
 import { rateValues } from "../_components/RateChart";
 import { MonthLabel, Stat, TableDetails } from "../_components/ui";
-import { BAND_OPTIONS, bandText, bandValue, parseBand } from "@/lib/area";
+import { BandOptions, GroupOptions, PeriodOptions } from "../_components/FilterPresets";
+import { bandText, parseBand } from "@/lib/area";
 import { formatEok, formatYm, shortYm, yearAgoDelta } from "@/lib/format";
-import { findGroup, groupLabel, groupOptions, groupValue } from "@/lib/params";
+import { findGroup, groupLabel } from "@/lib/params";
 import { getGroups, getRates, getRentMonthly, type RentMonthlyRow } from "@/lib/queries";
 import { sharePct } from "@/lib/stats";
-import { addMonths, currentYm, lastCompleteYm, minYm, monthsBetween, partialFromYm, partialIndex, rangeLabel, resolveRange } from "@/lib/range";
+import { addMonths, lastCompleteYm, minYm, monthsBetween, partialFromYm, partialIndex, rangeLabel, resolveRange } from "@/lib/range";
 
 // 월세 분석: 전월세 신고에서 월세가 차지하는 비중과 전월세 전환율(전세 보증금을 월세로 바꿀 때의 연 이율).
 // 비중·전환율은 갱신 아닌 계약 기준 — 갱신은 종전 조건에 묶여 지금 시장을 덜 보여 준다.
@@ -53,9 +54,9 @@ export default async function RentPage({ searchParams }: PageProps<"/rent">) {
         summary={[groupLabel(group), bandText(band), rangeLabel(range)]}
         rail={
           <>
-            <OptionList label="지역" param="g" value={groupValue(group?.id)} cols={2} options={groupOptions(groups)} />
-            <OptionList label="전용면적" param="band" value={bandValue(band)} cols={4} options={BAND_OPTIONS} />
-            <RangeList rangeKey={range.key} from={range.from} to={range.to} max={currentYm()} />
+            <GroupOptions groups={groups} groupId={group?.id} />
+            <BandOptions band={band} />
+            <PeriodOptions range={range} />
           </>
         }
       >

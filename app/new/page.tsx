@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../_components/Filters";
 import { Badge, ComplexLink, EmptyRow, PageHeader, Stat, toneText } from "../_components/ui";
+import { GroupSelect } from "../_components/FilterPresets";
 import { getFavorites } from "@/lib/favorites";
 import { deltaTone, formatEok, formatPct, shortDate } from "@/lib/format";
-import { findGroup, findOption, groupOptions, groupValue } from "@/lib/params";
+import { findGroup, findOption } from "@/lib/params";
 import { getGroups, getNewRents, getNewTrades, NEW_DEAL_LIMIT, type NewRent, type NewTrade } from "@/lib/queries";
 import { addDays, daysBetween, kstDateOf, todayKst } from "@/lib/range";
 import { isJeonse, isNewContract, median, pctChange } from "@/lib/stats";
@@ -122,7 +123,7 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
       <FilterBar>
         <ParamSelect label="종류" param="kind" value={kind} options={KINDS} />
         <ParamSelect label="수집일" param="d" value={days} options={PERIODS} />
-        <ParamSelect label="지역" param="g" value={groupValue(groupId)} options={groupOptions(groups)} />
+        <GroupSelect groups={groups} groupId={groupId} />
         <ParamToggle label={`★ 관심 단지만 (${favs.length}개)`} param="fav" checked={favOnly} />
       </FilterBar>
 

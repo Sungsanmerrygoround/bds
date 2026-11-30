@@ -1,6 +1,7 @@
 // 같은 단지 반복 거래 지수 계산 (설계: docs/design/repeat-sales-index.md)
 // 입력은 SQL repeat_sale_pair_groups의 결과: (이전 달, 이번 달)마다 로그 가격 변화 ln(이번/이전) 배열.
 import { monthsBetween } from "./range";
+import { median } from "./stats";
 
 export interface PairGroup {
   ym_prev: string;
@@ -79,7 +80,7 @@ export function bmn(s: number[], t: number[], y: number[], T: number): number[] 
   for (let it = 0; it < 20; it++) {
     const r = resid(beta);
     const z = r.map((v, i) => v * Math.sqrt(wGap[i]));
-    const scale = 1.4826 * median(z.map(Math.abs)) || 1e-9;
+    const scale = 1.4826 * (median(z.map(Math.abs)) ?? 0) || 1e-9;
     const k = 1.345 * scale;
     w = Float64Array.from(z, (v, i) => wGap[i] * (Math.abs(v) <= k ? 1 : k / Math.abs(v)));
     const next = fit(w);
@@ -157,14 +158,7 @@ export function chain(s: number[], t: number[], y: number[], T: number): number[
   const I = new Array<number>(T).fill(0);
   for (let k = 1; k < T; k++) {
     const adj = byMonth[k].map((i) => y[i] - (I[k - 1] - I[s[i]]));
-    I[k] = I[k - 1] + (adj.length ? median(adj) : 0);
+    I[k] = I[k - 1] + (median(adj) ?? 0);
   }
   return I;
-}
-
-function median(xs: number[]): number {
-  if (xs.length === 0) return 0;
-  const a = [...xs].sort((p, q) => p - q);
-  const h = a.length >> 1;
-  return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2;
 }

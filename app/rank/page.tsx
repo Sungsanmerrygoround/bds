@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Dimmed, FilterScope, OptionList, RailLayout } from "../_components/Filters";
 import { ComplexLink, EmptyRow, toneText } from "../_components/ui";
-import { BAND_OPTIONS, bandText, bandValue, parseBand } from "@/lib/area";
+import { BandOptions, GroupOptions } from "../_components/FilterPresets";
+import { bandText, parseBand } from "@/lib/area";
 import { getFavorites } from "@/lib/favorites";
 import { deltaTone, formatCount, formatEok, formatPct, formatYm, shortYm } from "@/lib/format";
-import { findGroup, findOption, groupLabel, groupOptions, groupValue } from "@/lib/params";
+import { findGroup, findOption, groupLabel } from "@/lib/params";
 import { getGroups, getRank } from "@/lib/queries";
 import { addMonths, DATA_START, lastCompleteYm, ymOfDate } from "@/lib/range";
 import { deriveRank, JEONSE_MIN, sortRanked, type RankSort } from "@/lib/rank";
@@ -63,8 +64,8 @@ export default async function RankPage({ searchParams }: PageProps<"/rank">) {
         summary={[groupLabel(group), bandText(band), sortOpt.label, ...(hh === "all" ? [] : [`${hh}세대+`])]}
         rail={
           <>
-            <OptionList label="지역" param="g" value={groupValue(group?.id)} cols={2} options={groupOptions(groups)} />
-            <OptionList label="전용면적" param="band" value={bandValue(band)} cols={4} options={BAND_OPTIONS} />
+            <GroupOptions groups={groups} groupId={group?.id} />
+            <BandOptions band={band} />
             <OptionList label="정렬" param="sort" value={sort} cols={2} options={SORTS} />
             <OptionList label="12개월 매매 최소" param="min" value={min} cols={4} options={MINS} />
             <OptionList label="세대수" param="hh" value={hh} cols={4} options={HOUSEHOLDS} />

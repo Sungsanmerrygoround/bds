@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompareCharts, type CompareSeries } from "../../_components/CompareCharts";
-import { Dimmed, FilterScope, OptionList, RailLayout, RangeList } from "../../_components/Filters";
+import { Dimmed, FilterScope, OptionList, RailLayout } from "../../_components/Filters";
 import { inputCls } from "../../_components/styles";
-import { AREA_BAND_LABEL, BAND_OPTIONS, bandText, bandValue, parseBand } from "@/lib/area";
+import { BandOptions, PeriodOptions } from "../../_components/FilterPresets";
+import { AREA_BAND_LABEL, bandText, parseBand } from "@/lib/area";
 import { getFavorites } from "@/lib/favorites";
 import { formatCount, formatEok, formatYm } from "@/lib/format";
 import { groupColor } from "@/lib/groups";
 import { isAptSeq, paramStr, searchParam } from "@/lib/params";
 import { getComplexes, getComplexInfo, getComplexRents, getComplexTrades, searchComplexes } from "@/lib/queries";
-import { addMonths, currentYm, lastCompleteYm, monthsBetween, partialIndex, rangeLabel, resolveRange, ymOfDate } from "@/lib/range";
+import { addMonths, lastCompleteYm, monthsBetween, partialIndex, rangeLabel, resolveRange, ymOfDate } from "@/lib/range";
 import { isJeonse, isNewContract, jeonseRatio, median, rollingMedian } from "@/lib/stats";
 
 // 단지 비교: 최대 5개 단지의 같은 면적 구간 가격을 한 차트에.
@@ -134,8 +135,8 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
               options={[{ value: "trade", label: "매매" }, { value: "jeonse", label: "전세" }]} />
             <OptionList label="보기" param="view" value={mode} cols={2}
               options={[{ value: "price", label: "가격", aside: "억 원" }, { value: "index", label: "지수", aside: "첫 3개월=100" }]} />
-            <OptionList label="전용면적" param="band" value={bandValue(band)} cols={4} options={BAND_OPTIONS} />
-            <RangeList rangeKey={range.key} from={range.from} to={range.to} max={currentYm()} />
+            <BandOptions band={band} />
+            <PeriodOptions range={range} />
           </>
         }
       >
