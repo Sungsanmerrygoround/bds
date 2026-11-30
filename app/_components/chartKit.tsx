@@ -61,7 +61,9 @@ export function Tag({ x, y, text, bg, fg, font = 11 }: { x: number; y: number; t
 /** y 눈금 라벨: 넓은 화면은 오른쪽 축, 좁은 화면은 차트 안쪽 왼쪽 */
 export function YLabel({ y, text, w, layout }: { y: number; text: string; w: number; layout: ReturnType<typeof axisLayout> }) {
   return layout.compact ? (
-    <text x={layout.L0} y={y - 4} className="mono" fontSize={layout.font} fill="var(--muted)">{text}</text>
+    // 차트 안쪽에 놓이므로 패널색 테두리를 둘러 선·영역 위에서도 읽히게 한다
+    <text x={layout.L0} y={y - 4} className="mono" fontSize={layout.font} fill="var(--muted)"
+      stroke="var(--surface)" strokeWidth={3} strokeLinejoin="round" paintOrder="stroke">{text}</text>
   ) : (
     <text x={w - layout.R0 + 10} y={y + 4} className="mono" fontSize={layout.font} fill="var(--muted)">{text}</text>
   );

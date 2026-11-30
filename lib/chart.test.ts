@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changePct, linearY, monotoneSlopes, niceTicks, rebase, runs, seriesPaths, spreadLabels, timeScale, toIndex, weekScale, weeklyValues } from "./chart";
+import { changePct, linearY, monotoneSlopes, niceTicks, rebase, rollingWeighted, runs, seriesPaths, spreadLabels, timeScale, toIndex, weekScale, weeklyValues } from "./chart";
 import { monthsBetween } from "./range";
 
 describe("chart", () => {
@@ -28,6 +28,19 @@ describe("chart", () => {
     expect(b[0]).toBeCloseTo(200 / 3, 9);
     expect(b[1]).toBeCloseTo(400 / 3, 9);
     expect(toIndex([null, null])).toEqual([null, null]);
+  });
+
+  it("rollingWeighted: 최근 3개월 중위가를 거래 건수로 가중, 거래 적은 달은 덜 반영", () => {
+    // 2달째: (6×10 + 9×1) / 11
+    const a = rollingWeighted([6, 9, 6, 6, 6], [10, 1, 10, 10, 10]);
+    expect(a[0]).toBeCloseTo(6, 9);
+    expect(a[1]).toBeCloseTo(69 / 11, 9);
+    expect(a[3]).toBeCloseTo(129 / 21, 9);
+    expect(a[4]).toBeCloseTo(6, 9); // 9가 창에서 빠짐
+    // 빈 달은 창 안 다른 달로 잇고, 창 전체가 비면 null
+    expect(rollingWeighted([null, 5, null, null, null], [0, 4, 0, 0, 0])).toEqual([null, 5, 5, 5, null]);
+    // 중위가가 있어도 건수 0이면 반영하지 않는다
+    expect(rollingWeighted([7], [0])).toEqual([null]);
   });
 
   it("spreadLabels: 겹치는 라벨을 간격만큼 벌리고 순서·범위 유지", () => {

@@ -19,7 +19,11 @@ export interface TermPoint {
   tradeCount: number;
   jeonseCount: number;
   partial: boolean; // 신고 기한 안이라 집계 중
+  tradeAvg: number | null; // 3개월 거래 건수 가중 평균 (만원)
+  jeonseAvg: number | null;
 }
+
+type Mode = "avg" | "month";
 
 const PH = 320, PT = 24, PB = 4; // 가격 차트
 const RH = 100, RT = 22, RB = 6; // 전세가율 차트
@@ -29,16 +33,23 @@ const VH = 150, VT = 10, VB = 4; // 거래량 차트
 export function TrendTerminal({ data, title }: { data: TermPoint[]; title: string }) {
   const { ref, w } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
+  // 기본은 3개월 평균선: 월별 중위가는 거래가 적은 달에 어떤 단지가 팔렸는지에 따라 크게 튄다
+  const [mode, setMode] = useState<Mode>("avg");
+  const avg = mode === "avg";
 
   const months = data.map((d) => d.ym);
   const firstPartial = data.findIndex((d) => d.partial);
   const P = firstPartial < 0 ? data.length : firstPartial;
-  const lastDone = data.findLastIndex((d, i) => i < P && d.trade != null);
+  const lastDone = data.findLastIndex((d, i) => i < P && (avg ? d.tradeAvg : d.trade) != null);
   const h = hover ?? (lastDone >= 0 ? lastDone : data.length - 1);
 
-  const trade = data.map((d) => (d.trade == null ? null : d.trade / 10000));
-  const jeon = data.map((d) => (d.jeonse == null ? null : d.jeonse / 10000));
-  const ratio = data.map((d) => jeonseRatio(d.trade, d.jeonse));
+  const eok = (v: number | null) => (v == null ? null : v / 10000);
+  // 선으로 그리는 값(평균 또는 월별)과, 평균일 때 옅은 점으로 깔아 두는 월별 중위가
+  const rawTrade = data.map((d) => eok(d.trade));
+  const rawJeon = data.map((d) => eok(d.jeonse));
+  const trade = avg ? data.map((d) => eok(d.tradeAvg)) : rawTrade;
+  const jeon = avg ? data.map((d) => eok(d.jeonseAvg)) : rawJeon;
+  const ratio = data.map((d) => (avg ? jeonseRatio(d.tradeAvg, d.jeonseAvg) : jeonseRatio(d.trade, d.jeonse)));
   const hd = data[h];
 
   const layout = axisLayout(w);
@@ -47,7 +58,8 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
   const { X } = ts;
   const pointer = pointerSelect(setHover, L0, ts.slot, ts.n);
 
-  const priceVals = [...trade, ...jeon].filter((v): v is number => v != null);
+  // 축 범위는 월별 점까지 담는다 (평균선만 기준으로 잡으면 튀는 달의 점이 잘린다)
+  const priceVals = [...trade, ...jeon, ...(avg ? [...rawTrade, ...rawJeon] : [])].filter((v): v is number => v != null);
   const pt = niceTicks(Math.min(...priceVals), Math.max(...priceVals), 5);
   const py = linearY(pt, PT, PH, PB);
 
@@ -70,16 +82,26 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
   })();
   // 넓은 화면에서는 오른쪽 축의 눈금 라벨이 태그와 겹치면 숨긴다 (좁은 화면은 라벨이 왼쪽이라 겹치지 않음)
   const tagYs = [lastT >= 0 ? py(trade[lastT]!) : null, lastJ >= 0 ? py(jeon[lastJ]!) : null, hoverTagY].filter((v): v is number => v != null);
-  const showTick = (y: number) => layout.compact || tagYs.every((t) => Math.abs(t - y) >= 14);
+  // 좁은 화면은 라벨이 차트 안쪽 왼쪽이라 맨 위 연도 라벨(y≈14)과 겹치는 눈금만 뺀다
+  const showTick = (y: number) => (layout.compact ? y - 4 > 26 : tagYs.every((t) => Math.abs(t - y) >= 14));
 
   return (
     <>
       <section className={chartPanel}>
-        <ChartTitle title="월별 중위가" unit={title} right={<span className="mono text-[11px] text-muted">점선 = 신고 기한(30일) 안이라 집계 중</span>} />
+        <ChartTitle
+          title={avg ? "중위가 3개월 평균" : "월별 중위가"}
+          unit={title}
+          right={<ModeToggle mode={mode} onChange={setMode} />}
+        />
+        <p className={`${chartPad} mono text-[11px] leading-relaxed text-muted`}>
+          {avg && <>선 = 그달까지 3개월 월별 중위가를 거래 건수로 가중한 평균 · 점 = 그달 중위가 · </>}
+          점선 = 신고 기한(30일) 안이라 집계 중 · 색 태그 = 최신 · 회색 태그 = 고른 달
+        </p>
         <div className={`${chartPad} ${readoutRow}`}>
           <span className="font-semibold text-ink">{longYm(hd.ym)}</span>
-          <Swatch color="var(--series-1)" label="매매" value={formatEok(hd.trade)} />
-          <Swatch color="var(--series-2)" label="전세" value={formatEok(hd.jeonse)} />
+          <Swatch color="var(--series-1)" label="매매" value={formatEok(avg ? hd.tradeAvg : hd.trade)} />
+          <Swatch color="var(--series-2)" label="전세" value={formatEok(avg ? hd.jeonseAvg : hd.jeonse)} />
+          {avg && <span className="text-muted">그달 {formatEok(hd.trade)} / {formatEok(hd.jeonse)}</span>}
           <Swatch color="var(--series-3)" label="전세가율" value={ratio[h] == null ? "-" : `${Math.round(ratio[h]!)}%`} />
           <span>거래 <span className="text-ink">{hd.tradeCount}</span> / <span className="text-ink">{hd.jeonseCount}</span>건</span>
           {hd.partial && <span className="text-s2">집계 중</span>}
@@ -90,6 +112,8 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
               <svg width={w} height={PH} className="absolute left-0 top-0 block" role="img" aria-label="월별 매매·전세 중위가 차트" {...pointer}>
                 <GridLines ticks={pt} y={py} x0={L0} x1={w - R0} />
                 <YearMarks ts={ts} height={PH} />
+                {avg && <MonthDots values={rawJeon} x={X} y={py} color="var(--series-2)" />}
+                {avg && <MonthDots values={rawTrade} x={X} y={py} color="var(--series-1)" />}
                 <SeriesLine values={jeon} x={X} y={py} base={PH - PB} partial={P} color="var(--series-2)" area="grad-s2" width={2.25} />
                 <SeriesLine values={trade} x={X} y={py} base={PH - PB} partial={P} color="var(--series-1)" area="grad-s1" width={2.25} />
                 <Crosshair x={hx} height={PH} />
@@ -155,6 +179,39 @@ export function TrendTerminal({ data, title }: { data: TermPoint[]; title: strin
         </div>
       </section>
     </>
+  );
+}
+
+/** 3개월 평균 화면에서 그달 중위가를 옅은 점으로 */
+function MonthDots({ values, x, y, color }: {
+  values: (number | null)[];
+  x: (i: number) => number;
+  y: (v: number) => number;
+  color: string;
+}) {
+  return (
+    <g fill={color} fillOpacity={0.45} aria-hidden="true">
+      {values.map((v, i) => (v == null ? null : <circle key={i} cx={fx(x(i))} cy={fx(y(v))} r={2.25} />))}
+    </g>
+  );
+}
+
+function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  const opts: [Mode, string][] = [["avg", "3개월 평균"], ["month", "월별"]];
+  return (
+    <div role="group" aria-label="중위가 표시 방식" className="mono flex rounded-md border border-[var(--axis)] p-0.5 text-[11px]">
+      {opts.map(([m, label]) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={mode === m}
+          onClick={() => onChange(m)}
+          className={`min-h-7 rounded px-2.5 ${mode === m ? "bg-surface-2 text-ink" : "text-muted hover:text-ink-2"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 

@@ -6,6 +6,7 @@ import { WeeklyIndexPanel } from "./_components/WeeklyIndexPanel";
 import { TrendTerminal, type TermPoint } from "./_components/TrendTerminal";
 import { MonthLabel, Spark, SparkBars, Stat, TableDetails, toneText } from "./_components/ui";
 import { AREA_BAND_LABEL, BAND_OPTIONS, bandText, bandValue, parseBand } from "@/lib/area";
+import { rollingWeighted } from "@/lib/chart";
 import { deltaTone, formatDelta, formatEok, formatYm, shortYm } from "@/lib/format";
 import { findGroup } from "@/lib/params";
 import { getGroups, getTrend } from "@/lib/queries";
@@ -46,7 +47,16 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
       tradeCount: r?.trade_count ?? 0,
       jeonseCount: r?.jeonse_count ?? 0,
       partial: ym >= partialFrom,
+      tradeAvg: null,
+      jeonseAvg: null,
     };
+  });
+  // 3개월 거래 건수 가중 평균: 보관 기간 전체로 계산해야 선택 기간 첫 달도 앞 두 달을 반영한다
+  const tradeAvg = rollingWeighted(full.map((d) => d.trade), full.map((d) => d.tradeCount));
+  const jeonseAvg = rollingWeighted(full.map((d) => d.jeonse), full.map((d) => d.jeonseCount));
+  full.forEach((d, i) => {
+    d.tradeAvg = tradeAvg[i];
+    d.jeonseAvg = jeonseAvg[i];
   });
   const chart = full.filter((d) => d.ym >= range.from);
   // 보관 기간엔 거래가 있어도 선택 기간엔 없을 수 있다 (중위가·건수 모두 없을 때만 빈 기간)

@@ -132,6 +132,25 @@ export function toIndex(values: (number | null)[]): (number | null)[] {
   return values.map((v) => (v == null || !base ? null : (v / base) * 100));
 }
 
+/**
+ * 거래 건수 가중 이동 평균: 그달까지 최근 win개월의 월별 중위가를 각 달 거래 건수로 가중해 평균한다.
+ * 원거래가 아니라 월별 중위가로 만든 값이라 '3개월 중위값'과 같지는 않지만, 거래가 적은 달의 출렁임을 누른다.
+ * 창 안에 거래가 하나도 없으면 null. 지난달만 비어 있으면 앞 달 값으로 이어진다.
+ */
+export function rollingWeighted(values: (number | null)[], counts: number[], win = 3): (number | null)[] {
+  return values.map((_, i) => {
+    let sum = 0, n = 0;
+    for (let k = Math.max(0, i - win + 1); k <= i; k++) {
+      const v = values[k], c = counts[k] ?? 0;
+      if (v != null && c > 0) {
+        sum += v * c;
+        n += c;
+      }
+    }
+    return n > 0 ? sum / n : null;
+  });
+}
+
 /** 둥근 윗모서리 막대 경로 */
 export function barPath(x: number, w: number, top: number, base: number, radius = 2): string {
   if (base - top < 0.5) return "";
