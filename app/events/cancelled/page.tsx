@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { DealEmpty, DealItem, DealList } from "../../_components/DealList";
 import { EventTabs } from "../../_components/EventTabs";
 import { Dimmed, FilterBar, FilterScope, ParamSelect, ParamToggle } from "../../_components/Filters";
 import { Badge, ComplexLink, EmptyRow, PageHeader, Stat } from "../../_components/ui";
 import { GroupSelect } from "../../_components/FilterPresets";
 import { SAMPLE_OPTIONS } from "../options";
-import { formatEok, formatPct } from "@/lib/format";
+import { formatEok, formatPct, shortDate, shortPlace } from "@/lib/format";
 import { findGroup, findOption } from "@/lib/params";
 import { CANCELLED_LIMIT, getCancelledTrades, getGroups, type CancelledTrade } from "@/lib/queries";
 import { daysBetween, monthsAgo } from "@/lib/range";
@@ -72,7 +73,36 @@ export default async function CancelledPage({ searchParams }: PageProps<"/events
           {rows.length}건{!showAll && " (계약 당시 신고가였던 해제 거래)"}
           {fetched.length >= CANCELLED_LIMIT && <span className="text-muted"> — 최근 해제 {CANCELLED_LIMIT}건 안에서 집계했습니다. 기간이나 지역을 좁혀 보세요.</span>}
         </p>
-        <div className="panel overflow-x-auto">
+        <DealList label="해제된 거래">
+          {rows.map((t) => {
+            const over = pctChange(t.price_man, t.prev_max);
+            return (
+              <DealItem
+                key={t.id}
+                aptSeq={t.apt_seq}
+                name={t.apt_nm}
+                area={t.area_type}
+                value={formatEok(t.price_man)}
+                change={over == null ? undefined : `최고 대비 ${formatPct(over)}`}
+                changeTone={over == null ? "muted" : over > 0 ? "up" : "down"}
+                meta={<>{t.area_type}㎡{t.floor != null && ` · ${t.floor}층`} · {shortPlace(t.sigungu_name, t.umd_nm)}</>}
+                extra={
+                  <>
+                    {wasHigh(t, minSamples) && <Badge tone="up">▲ 신고가였음</Badge>}
+                    {t.is_direct && <Badge>직거래</Badge>}
+                    <span className="tnum">계약 {shortDate(t.deal_date)} → 해제 {shortDate(t.cancel_date)} ({daysBetween(t.deal_date, t.cancel_date)}일)</span>
+                    <span className="tnum">
+                      직전 최고 {formatEok(t.prev_max)}{t.prev_count > 0 && ` · ${t.prev_count}건`}
+                      {t.later_count > 0 && <> · 해제 전 후속 {t.later_count}건 최고 <span className={t.prev_max != null && t.later_max! > t.prev_max ? "text-up" : ""}>{formatEok(t.later_max)}</span></>}
+                    </span>
+                  </>
+                }
+              />
+            );
+          })}
+          {rows.length === 0 && <DealEmpty>조건에 맞는 해제 거래가 없습니다.</DealEmpty>}
+        </DealList>
+        <div className="panel hidden overflow-x-auto lg:block">
           <table className="mono w-full min-w-[900px] text-meta">
             <thead className="text-meta text-muted">
               <tr className="text-right">
