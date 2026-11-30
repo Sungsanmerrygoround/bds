@@ -5,7 +5,7 @@ import { rateValues } from "../_components/RateChart";
 import { MonthLabel, Stat, TableDetails } from "../_components/ui";
 import { BandOptions, GroupOptions, PeriodOptions } from "../_components/FilterPresets";
 import { bandText, parseBand } from "@/lib/area";
-import { formatEok, formatYm, shortYm, yearAgoDelta } from "@/lib/format";
+import { eokParts, formatEok, formatYm, shortYm, yearAgoDelta } from "@/lib/format";
 import { findGroup, groupLabel } from "@/lib/params";
 import { getGroups, getRates, getRentMonthly, type RentMonthlyRow } from "@/lib/queries";
 import { sharePct } from "@/lib/stats";
@@ -71,7 +71,7 @@ export default async function RentPage({ searchParams }: PageProps<"/rent">) {
               {...yearAgoDelta(newShare(now), newShare(ago))} />
             <Stat label={`전월세 전환율 · ${shortYm(lastDone)}`} value={conv(now) == null ? "-" : conv(now)!.toFixed(2)} unit={conv(now) == null ? undefined : "%"}
               {...yearAgoDelta(conv(now), conv(ago))} />
-            <Stat label={`월세 보증금 중위 · ${shortYm(lastDone)}`} value={enough(now) ? formatEok(now!.wolse_deposit_median) : "-"}
+            <Stat label={`월세 보증금 중위 · ${shortYm(lastDone)}`} {...eokParts(enough(now) ? now!.wolse_deposit_median : null)}
               sub={enough(now) ? `신규 월세 ${now!.wolse_new_count}건` : undefined} />
             <Stat label={`월세 중위 · ${shortYm(lastDone)}`} value={enough(now) && now!.wolse_rent_median != null ? String(now!.wolse_rent_median) : "-"}
               unit={enough(now) && now!.wolse_rent_median != null ? "만원" : undefined}

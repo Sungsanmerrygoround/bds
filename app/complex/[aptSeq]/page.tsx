@@ -8,7 +8,7 @@ import { outlineLinkCls } from "../../_components/styles";
 import { Badge, Card, Stat } from "../../_components/ui";
 import { PeriodOptions } from "../../_components/FilterPresets";
 import { getFavorites } from "@/lib/favorites";
-import { complexFacts, formatEok, formatPct } from "@/lib/format";
+import { complexFacts, eokParts, formatEok, formatPct } from "@/lib/format";
 import { isAptSeq, paramStr, safeDecode } from "@/lib/params";
 import { getComplex, getComplexInfo, getComplexRents, getComplexTrades } from "@/lib/queries";
 import { monthsAgo, rangeLabel, resolveRange, todayKst } from "@/lib/range";
@@ -129,12 +129,12 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
       >
       <Dimmed>
         <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Stat label="최근 매매" value={formatEok(lastTrade?.price_man)} sub={lastTrade ? `${lastTrade.deal_date} · ${lastTrade.floor ?? "-"}층` : undefined} />
-          <Stat label="기간 내 최고가" value={formatEok(maxTrade)} />
-          <Stat label="최근 3개월 매매 중위" value={formatEok(recentTrade)} />
+          <Stat label="최근 매매" {...eokParts(lastTrade?.price_man)} sub={lastTrade ? `${lastTrade.deal_date} · ${lastTrade.floor ?? "-"}층` : undefined} />
+          <Stat label="기간 내 최고가" {...eokParts(maxTrade)} />
+          <Stat label="최근 3개월 매매 중위" {...eokParts(recentTrade)} />
           <Stat
             label="최근 3개월 전세 중위"
-            value={formatEok(recentJeonse)}
+            {...eokParts(recentJeonse)}
             sub={[
               ratio == null ? null : `전세가율 ${Math.round(ratio)}%`,
               recentJeonseAll.length > 0 ? `신규 ${recentJeonseNew.length}건${recentRenewals > 0 ? ` (갱신 ${recentRenewals}건 제외)` : ""}` : null,

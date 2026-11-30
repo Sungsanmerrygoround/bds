@@ -1,18 +1,11 @@
-// 화면 계산용 순수 함수: 중위값, 이동평균, 전고점 대비, 단지 이동 중위가, 미등기 판단
+// 화면 계산용 순수 함수: 중위값, 전고점 대비, 단지 이동 중위가, 미등기 판단
+import { rollingWeighted } from "./chart";
 
 export function median(xs: number[]): number | null {
   if (xs.length === 0) return null;
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
-/** k개월 이동평균. 창 안 값이 과반(k=3이면 2개) 이상일 때만 값이 있다. */
-export function movingAvg(values: (number | null)[], k = 3): (number | null)[] {
-  return values.map((_, i) => {
-    const win = values.slice(Math.max(0, i - k + 1), i + 1).filter((v): v is number => v != null);
-    return i >= k - 1 && win.length * 2 > k ? win.reduce((a, b) => a + b, 0) / win.length : null;
-  });
 }
 
 export interface PeakInfo {
@@ -25,13 +18,14 @@ export interface PeakInfo {
 }
 
 /**
- * 전고점 대비: 월별 중위가의 3개월 이동평균으로 고점과 현재를 잡는다(한 달 튀는 값에 덜 흔들림).
+ * 전고점 대비: 추이 차트의 선과 같은 3개월 평균(월별 중위가를 거래 건수로 가중, lib/chart rollingWeighted)으로
+ * 고점과 현재를 잡는다. 한 달 튀는 값에 덜 흔들리고, 화면의 선·읽기 줄과 같은 숫자가 나온다.
  * 집계 중인 달(lastDoneYm 이후)은 쓰지 않는다.
  */
-export function peakRecovery(months: string[], values: (number | null)[], lastDoneYm: string): PeakInfo | null {
+export function peakRecovery(months: string[], values: (number | null)[], counts: number[], lastDoneYm: string): PeakInfo | null {
   const done = months.findLastIndex((m) => m <= lastDoneYm);
   if (done < 0) return null;
-  const ma = movingAvg(values.slice(0, done + 1));
+  const ma = rollingWeighted(values.slice(0, done + 1), counts.slice(0, done + 1));
   const nowIdx = ma.findLastIndex((v) => v != null);
   if (nowIdx < 0) return null;
   let peakIdx = nowIdx;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNewContract, isUnregistered, jeonseRatio, median, movingAvg, peakRecovery, pctChange, rollingMedian, sharePct } from "./stats";
+import { isNewContract, isUnregistered, jeonseRatio, median, peakRecovery, pctChange, rollingMedian, sharePct } from "./stats";
 
 describe("sharePct", () => {
   it("비중(%), 표본이 최소 건수보다 적거나 0이면 null", () => {
@@ -26,25 +26,24 @@ describe("median", () => {
   });
 });
 
-describe("movingAvg", () => {
-  it("3개월 창, 과반(2개) 이상일 때만", () => {
-    expect(movingAvg([1, 2, 3, null, null, 6])).toEqual([null, null, 2, 2.5, null, null]);
-  });
-});
-
 describe("peakRecovery", () => {
   const months = ["202101", "202102", "202103", "202104", "202105", "202106", "202107"];
-  it("이동평균 고점과 집계 끝난 최근 달", () => {
-    //            MA:          -    -    10   12   11   9    (202107은 집계 중이라 제외)
-    const p = peakRecovery(months, [9, 10, 11, 15, 7, 5, 99], "202106")!;
+  it("거래 건수 가중 3개월 평균의 고점과 집계 끝난 최근 달 (차트 선과 같은 값)", () => {
+    // 값  9 10 11 15  7  5 99 / 건수 1 1 2 2 1 1 50 → 가중 평균: 9, 9.5, 10.25, 12.4, 11.8, 10.5 (202107은 집계 중이라 제외)
+    const p = peakRecovery(months, [9, 10, 11, 15, 7, 5, 99], [1, 1, 2, 2, 1, 1, 50], "202106")!;
     expect(p.peakYm).toBe("202104");
-    expect(p.peak).toBeCloseTo(12);
+    expect(p.peak).toBeCloseTo(12.4);
     expect(p.nowYm).toBe("202106");
-    expect(p.now).toBeCloseTo(9);
-    expect(p.ratio).toBeCloseTo(75);
+    expect(p.now).toBeCloseTo(10.5);
+    expect(p.ratio).toBeCloseTo((10.5 / 12.4) * 100);
+  });
+  it("가중 평균이므로 거래가 많은 달이 더 반영된다 (단순 평균과 다름)", () => {
+    // 202103~202105: 단순 평균 (10+20+30)/3=20, 가중 (10*8+20*1+30*1)/10=13
+    const p = peakRecovery(months.slice(0, 5), [10, 10, 10, 20, 30], [8, 8, 8, 1, 1], "202105")!;
+    expect(p.now).toBeCloseTo((10 * 8 + 20 + 30) / 10);
   });
   it("값이 없으면 null", () => {
-    expect(peakRecovery(months, months.map(() => null), "202106")).toBeNull();
+    expect(peakRecovery(months, months.map(() => null), months.map(() => 0), "202106")).toBeNull();
   });
 });
 

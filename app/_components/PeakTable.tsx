@@ -1,7 +1,7 @@
 import { formatEok, shortYm } from "@/lib/format";
 import type { PeakInfo } from "@/lib/stats";
 
-// 전고점 대비: 월별 중위가 3개월 이동평균 기준 (보관 기간 안의 고점).
+// 전고점 대비: 월별 중위가의 3개월 거래량 가중 평균 기준 (추이 차트 선과 같은 값, 보관 기간 안의 고점).
 
 export interface PeakRow {
   key: string;

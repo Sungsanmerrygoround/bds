@@ -10,6 +10,17 @@ export function formatEok(man: number | null | undefined): string {
   return n === "-" ? n : `${n}억`;
 }
 
+/** 지표 카드(Stat)용: 숫자와 단위를 나눠 단위를 작게 쓴다. 82500 → { value: "8.25", unit: "억" }, 값 없으면 "-"만 */
+export function eokParts(man: number | null | undefined): { value: string; unit?: string } {
+  const value = eokNumber(man);
+  return value === "-" ? { value } : { value, unit: "억" };
+}
+
+/** 지표 카드(Stat)용: 6972 → { value: "6,972", unit: "세대" }, 값 없으면 "-"만 */
+export function householdParts(n: number | null | undefined): { value: string; unit?: string } {
+  return n == null ? { value: "-" } : { value: formatCount(n), unit: "세대" };
+}
+
 /** 202607 → "2026.07" */
 export function formatYm(ym: string): string {
   return `${ym.slice(0, 4)}.${ym.slice(4, 6)}`;

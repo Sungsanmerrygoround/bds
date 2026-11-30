@@ -58,8 +58,8 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
   const rNow = ratioOf(latest), rAgo = ratioOf(yearAgo);
   const fullMonths = full.map((d) => d.ym);
   const peaks = [
-    { key: "t", label: "매매", color: "var(--series-1)", peak: peakRecovery(fullMonths, full.map((d) => d.trade), lastDone) },
-    { key: "j", label: "전세", color: "var(--series-2)", peak: peakRecovery(fullMonths, full.map((d) => d.jeonse), lastDone) },
+    { key: "t", label: "매매", color: "var(--series-1)", peak: peakRecovery(fullMonths, full.map((d) => d.trade), full.map((d) => d.tradeCount), lastDone) },
+    { key: "j", label: "전세", color: "var(--series-2)", peak: peakRecovery(fullMonths, full.map((d) => d.jeonse), full.map((d) => d.jeonseCount), lastDone) },
   ];
   const rd = rNow != null && rAgo != null ? rNow - rAgo : null;
 
@@ -148,7 +148,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
 
           {rows.length > 0 && (
             <PeakTable title={`전고점 대비 · ${group.name} · ${bandText(band)}`} rows={peaks}
-              note={`${shortYm(DATA_START)} 이후 월별 중위가의 3개월 이동평균 기준`} />
+              note={`${shortYm(DATA_START)} 이후 · 차트 선과 같은 3개월 평균(거래량 가중) 기준`} />
           )}
 
           <RepeatIndexPanel group={group} band={band} from={range.from} to={range.to} />

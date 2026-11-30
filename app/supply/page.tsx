@@ -5,7 +5,7 @@ import { SupplyJeonse } from "../_components/SupplyJeonse";
 import { Badge, Card, EmptyRow, PageHeader, ScrollX, Stat, toneText } from "../_components/ui";
 import { GroupSelect } from "../_components/FilterPresets";
 import { DEFAULT_BAND } from "@/lib/area";
-import { deltaTone, formatCount, formatEok, formatHouseholds, formatPct, formatYm, shortYm } from "@/lib/format";
+import { deltaTone, formatCount, formatEok, formatPct, formatYm, householdParts, shortYm } from "@/lib/format";
 import { findGroup, findOption } from "@/lib/params";
 import { getGroups, getSupply, getTrend } from "@/lib/queries";
 import { groupColor } from "@/lib/groups";
@@ -113,9 +113,9 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
 
       <Dimmed>
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="향후 12개월 입주" value={formatHouseholds(nextYear)} />
-          <Stat label="그 다음 12개월" value={formatHouseholds(yearAfter)} />
-          {moveOutNextYear > 0 && <Stat label="향후 12개월 이주" value={formatHouseholds(moveOutNextYear)} sub="재건축·재개발 이주 (직접 입력)" />}
+          <Stat label="향후 12개월 입주" {...householdParts(nextYear)} />
+          <Stat label="그 다음 12개월" {...householdParts(yearAfter)} />
+          {moveOutNextYear > 0 && <Stat label="향후 12개월 이주" {...householdParts(moveOutNextYear)} sub="재건축·재개발 이주 (직접 입력)" />}
         </div>
 
         <Card

@@ -86,6 +86,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 표: 숫자·날짜·머리글은 한 줄로 ('14.25억'이 '14.25 / 억', '2026-11-26'이 '2026- / 11-26'으로 끊기지 않게).
+   단지명·지역 같은 글 칸은 font-sans를 붙여 두므로 그 칸만 줄바꿈을 허용한다. 좁으면 표를 감싼 ScrollX가 가로로 넘긴다. */
+table.mono :is(th, td):not(.font-sans) {
+  white-space: nowrap;
+}
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complexFacts, deltaTone, eokNumber, formatCount, formatDelta, formatEok, formatHouseholds, shortDate, shortYm, signedPct, yearAgoDelta } from "./format";
+import { complexFacts, deltaTone, eokNumber, eokParts, formatCount, formatDelta, formatEok, formatHouseholds, householdParts, shortDate, shortYm, signedPct, yearAgoDelta } from "./format";
 
 describe("단지 기본정보 표시", () => {
   it("formatHouseholds", () => {
@@ -61,5 +61,14 @@ describe("억·연월 표시", () => {
   });
   it("shortYm", () => {
     expect(shortYm("202609")).toBe("26.09");
+  });
+});
+
+describe("지표 카드 숫자·단위 나누기", () => {
+  it("eokParts·householdParts: 값 없으면 단위 없이 -", () => {
+    expect(eokParts(82500)).toEqual({ value: "8.25", unit: "억" });
+    expect(eokParts(null)).toEqual({ value: "-" });
+    expect(householdParts(6972)).toEqual({ value: "6,972", unit: "세대" });
+    expect(householdParts(undefined)).toEqual({ value: "-" });
   });
 });

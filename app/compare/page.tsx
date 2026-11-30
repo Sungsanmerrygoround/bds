@@ -29,7 +29,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
   const lastDone = lastCompleteYm();
   const peaks = groups.map((g, i) => ({
     key: String(g.id), label: g.name, color: groupColor(i),
-    peak: peakRecovery(histMonths, byMonth(histMonths, trends[i], (r) => r.trade_median), lastDone),
+    peak: peakRecovery(histMonths, byMonth(histMonths, trends[i], (r) => r.trade_median), byMonth(histMonths, trends[i], (r) => r.trade_count).map((n) => n ?? 0), lastDone),
   }));
 
   const months = monthsBetween(range.from, range.to);
@@ -99,7 +99,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
 
           {hasData && (
             <PeakTable title={`매매 전고점 대비 · ${bandText(band)}`} rows={peaks}
-              note={`${shortYm(DATA_START)} 이후 월별 중위가의 3개월 이동평균 기준`} />
+              note={`${shortYm(DATA_START)} 이후 월별 중위가의 3개월 평균(거래량 가중) 기준`} />
           )}
 
           <TableDetails>
