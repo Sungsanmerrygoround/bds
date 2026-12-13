@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { seriesPaths, spreadLabels, type TimeScale } from "@/lib/chart";
+import { monoWidth, placeXTicks, seriesPaths, spreadLabels, type TimeScale } from "@/lib/chart";
 import { FONT } from "./styles";
 
 // 직접 그리는 SVG 시계열 차트(추이·지역 비교)가 함께 쓰는 부품
@@ -49,7 +49,7 @@ export function pointerSelect(setHover: (i: number | null) => void, L0: number, 
 
 /** 축 위 값 태그 (고정폭 글꼴 기준으로 폭 계산) */
 export function Tag({ x, y, text, bg, fg, font = FONT.caption }: { x: number; y: number; text: string; bg: string; fg: string; font?: number }) {
-  const tw = text.length * font * 0.62 + 12;
+  const tw = monoWidth(text, font) + 12;
   const th = font + 9;
   return (
     <g>
@@ -101,13 +101,16 @@ export function XAxis({ ts, w, h, label, layout, height = 26 }: {
   height?: number;
 }) {
   const hx = ts.X(h);
+  const tagX = Math.min(Math.max(hx - 27, 0), w - 54);
+  // 라벨이 양 끝에서 잘리지 않게 안쪽으로 밀고, 선택 시점 태그와 겹치는 라벨은 뺀다
+  const ticks = placeXTicks(ts.xTicks.map((t) => ({ x: ts.X(t.i), label: t.label })), w, layout.font, { x0: tagX, x1: tagX + monoWidth(label, layout.font) + 12 });
   return (
     <svg width={w} height={height} className="block" aria-hidden="true">
-      {ts.xTicks.map((t) => (
-        <text key={t.i} x={ts.X(t.i)} y={16} textAnchor="middle" className="mono" fontSize={layout.font} fill="var(--muted)">{t.label}</text>
+      {ticks.map((t) => (
+        <text key={t.label} x={t.x} y={16} className="mono" fontSize={layout.font} fill="var(--muted)">{t.label}</text>
       ))}
       <Tag
-        x={Math.min(Math.max(hx - 27, 0), w - 54)}
+        x={tagX}
         y={12}
         text={label}
         bg="var(--tag)"
@@ -127,7 +130,7 @@ export function ChartTitle({ title, unit, right }: { title: ReactNode; unit?: Re
     <div className={`${chartPad} flex flex-wrap items-center justify-between gap-2`}>
       <h2 className="text-body font-semibold">
         {title}
-        {unit != null && <> <span className="mono text-meta font-normal text-muted">{unit}</span></>}
+        {unit != null && <> <span className="tnum text-meta font-normal text-muted">{unit}</span></>}
       </h2>
       {right}
     </div>

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Dimmed, FilterScope, RailLayout } from "../_components/Filters";
 import { MetricChart } from "../_components/MetricChart";
 import { RateChart } from "../_components/RateChart";
+import { DealEmpty, DealItem, DealList } from "../_components/DealList";
 import { Badge, ComplexLink, EmptyRow, MonthLabel, Stat, TableDetails } from "../_components/ui";
 import { BandOptions, GroupOptions, PeriodOptions } from "../_components/FilterPresets";
 import { bandText, parseBand } from "@/lib/area";
-import { formatEok, formatYm, shortYm, signedPct, yearAgoDelta } from "@/lib/format";
+import { formatEok, formatYm, shortDate, shortPlace, shortYm, signedPct, yearAgoDelta } from "@/lib/format";
 import { sharePct } from "@/lib/stats";
 import { getGroups, getRenewal, getRenewalDrops, type RenewalRow } from "@/lib/queries";
 import { findGroup, groupLabel } from "@/lib/params";
@@ -109,7 +110,28 @@ export default async function RenewalPage({ searchParams }: PageProps<"/renewal"
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-body font-semibold">최근 3개월 감액 갱신 <span className="text-meta font-normal text-muted">감액 폭 큰 순 {drops.length}건</span></h2>
             </div>
-            <div className="overflow-x-auto">
+            <DealList label="최근 3개월 감액 갱신" framed={false}>
+              {drops.map((r) => (
+                <DealItem
+                  key={r.id}
+                  aptSeq={r.apt_seq}
+                  name={r.apt_nm}
+                  area={r.area_type}
+                  value={formatEok(r.deposit_man)}
+                  change={`${r.change_pct.toFixed(1)}%`}
+                  changeTone="down"
+                  meta={<>{r.area_type}㎡{r.floor != null && ` · ${r.floor}층`} · {shortPlace(r.sigungu_name, r.umd_nm)}</>}
+                  extra={
+                    <>
+                      {r.use_rr_right && <Badge>갱신요구권</Badge>}
+                      <span className="tnum">계약 {shortDate(r.deal_date)} · 종전 {formatEok(r.pre_deposit_man)}</span>
+                    </>
+                  }
+                />
+              ))}
+              {drops.length === 0 && <DealEmpty>최근 3개월에 보증금을 낮춘 갱신이 없습니다.</DealEmpty>}
+            </DealList>
+            <div className="hidden overflow-x-auto lg:block">
               <table className="mono w-full min-w-[640px] text-meta">
                 <thead className="text-meta text-muted">
                   <tr className="text-right">

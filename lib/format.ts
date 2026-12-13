@@ -90,3 +90,9 @@ export function formatCount(n: number | null | undefined): string {
 
 /** "2026-09-18" → "26.09.18" */
 export const shortDate = (date: string) => date.slice(2).replace(/-/g, ".");
+
+/** 좁은 화면 목록의 짧은 위치: '수원시 영통구' + '망포동' → '영통구 망포동' (시·도는 빼고 구와 동만) */
+export function shortPlace(sigungu: string, umd: string | null | undefined): string {
+  const gu = sigungu.trim().split(/\s+/).at(-1) ?? "";
+  return [gu, umd?.trim()].filter(Boolean).join(" ");
+}

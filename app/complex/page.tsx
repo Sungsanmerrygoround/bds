@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DealEmpty, DealItem, DealList } from "../_components/DealList";
 import { inputCls, outlineLinkCls } from "../_components/styles";
 import { ComplexLink, EmptyRow } from "../_components/ui";
 import { getFavorites } from "@/lib/favorites";
+import { shortDate, shortPlace } from "@/lib/format";
 import { findGroup, searchParam } from "@/lib/params";
 import { getGroups, searchComplexes } from "@/lib/queries";
 
@@ -39,7 +41,21 @@ export default async function ComplexSearchPage({ searchParams }: PageProps<"/co
       <p className="mb-2 text-body text-ink-2">
         {q ? `'${q}' 검색 결과` : "최근 12개월 매매가 많은 순"} {rows.length}개{rows.length >= 100 && " (상위 100개)"}
       </p>
-      <div className="panel overflow-x-auto">
+      <DealList label="단지 목록">
+        {rows.map((r) => (
+          <DealItem
+            key={r.apt_seq}
+            aptSeq={r.apt_seq}
+            name={r.apt_nm}
+            fav={favs.includes(r.apt_seq)}
+            value={`${r.trades_12m}건`}
+            change="12개월 매매"
+            meta={<>{shortPlace(r.sigungu_name, r.umd_nm)} · {r.build_year ?? "-"}년{r.last_deal_date && ` · 마지막 ${shortDate(r.last_deal_date)}`}</>}
+          />
+        ))}
+        {rows.length === 0 && <DealEmpty>검색 결과가 없습니다.</DealEmpty>}
+      </DealList>
+      <div className="panel hidden overflow-x-auto lg:block">
         <table className="mono w-full min-w-[560px] text-meta">
           <thead className="text-meta text-muted">
             <tr className="text-right">

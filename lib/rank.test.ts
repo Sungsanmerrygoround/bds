@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RankRow } from "./queries";
-import { deriveRank, JEONSE_MIN, sortRanked } from "./rank";
+import { deriveRank, JEONSE_MIN, rankMetrics, sortRanked } from "./rank";
 
 const row = (o: Partial<RankRow> = {}): RankRow => ({
   apt_seq: "A", apt_nm: "단지", umd_nm: null, sigungu_name: "구", build_year: 2000,
@@ -62,5 +62,21 @@ describe("sortRanked", () => {
   it("최고가 대비는 낮은 순", () => {
     const r = sortRanked([deriveRank(row({ apt_seq: "hi", peak_price: 110000 })), deriveRank(row({ apt_seq: "lo", peak_price: 200000 }))], "peak");
     expect(r.map((x) => x.apt_seq)).toEqual(["lo", "hi"]);
+  });
+});
+
+describe("rankMetrics", () => {
+  it("정렬 기준마다 하나씩, 표의 열 순서대로", () => {
+    const m = rankMetrics(deriveRank(row()));
+    expect(m.map((x) => x.key)).toEqual(["ppa", "ratio", "gap", "chg", "vol", "peak"]);
+    expect(Object.fromEntries(m.map((x) => [x.key, x.text]))).toEqual({
+      ppa: "0.40억", ratio: "60%", gap: "4.00억", chg: "+10.0%", vol: "10건", peak: "88%",
+    });
+  });
+  it("1년 변동은 방향 색, 값이 없으면 '-'", () => {
+    const m = rankMetrics(deriveRank(row({ recent_median: 90000, jeonse_count_12m: JEONSE_MIN - 1 })));
+    expect(m.find((x) => x.key === "chg")).toMatchObject({ text: "-10.0%", tone: "down" });
+    expect(m.find((x) => x.key === "ratio")!.text).toBe("-");
+    expect(m.find((x) => x.key === "gap")!.text).toBe("-");
   });
 });

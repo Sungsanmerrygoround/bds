@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changePct, linearY, meanSeries, monotoneSlopes, monthEndValues, niceTicks, rebase, rebaseAt, rollingWeighted, runs, seriesPaths, spreadLabels, timeScale, toIndex, weekScale, weeklyValues } from "./chart";
+import { changePct, linearY, monoWidth, placeXTicks, meanSeries, monotoneSlopes, monthEndValues, niceTicks, rebase, rebaseAt, rollingWeighted, runs, seriesPaths, spreadLabels, timeScale, toIndex, weekScale, weeklyValues } from "./chart";
 import { monthsBetween } from "./range";
 
 describe("chart", () => {
@@ -182,5 +182,21 @@ describe("weeklyValues", () => {
     expect(weeklyValues(rows, 1, "sale", weeks)).toEqual([100, 101, null]);
     expect(weeklyValues(rows, 1, "jeonse", weeks)).toEqual([null, 90, null]);
     expect(weeklyValues(rows, 3, "sale", weeks)).toEqual([null, null, null]);
+  });
+});
+
+describe("placeXTicks", () => {
+  const font = 10; // 글자 폭 6.2px → '24.01' 31px
+  it("가운데 정렬, 양 끝에서는 안쪽으로 밀어 잘리지 않는다", () => {
+    expect(monoWidth("24.01", font)).toBeCloseTo(31);
+    const out = placeXTicks([{ x: 12, label: "24.01" }, { x: 150, label: "25.01" }, { x: 295, label: "26.01" }], 300, font);
+    expect(out.map((t) => t.x)).toEqual([0, 134.5, 269]);
+    expect(out.every((t) => t.x >= 0 && t.x + monoWidth(t.label, font) <= 300)).toBe(true);
+  });
+  it("선택 시점 태그와 겹치는 라벨은 뺀다 (여유 gap 포함)", () => {
+    const ticks = [{ x: 100, label: "25.07" }, { x: 200, label: "26.01" }, { x: 260, label: "26.07" }];
+    // 태그 [230, 280]: 26.07(244.5~275.5)은 겹치고, 26.01(184.5~215.5)은 4px 여유 밖
+    expect(placeXTicks(ticks, 300, font, { x0: 230, x1: 280 }).map((t) => t.label)).toEqual(["25.07", "26.01"]);
+    expect(placeXTicks(ticks, 300, font, { x0: 218, x1: 280 }).map((t) => t.label)).toEqual(["25.07"]);
   });
 });
