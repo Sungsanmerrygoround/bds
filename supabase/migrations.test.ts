@@ -45,6 +45,14 @@ describe("migrations", () => {
     expect(r.rows.filter((x) => x.is_active).map((x) => x.lawd_cd)).toEqual(["11740", "41117", "41131", "41133", "41173"]);
   });
 
+  it("부동산원 지수 코드: 군 5곳만 빼고 모두, 기존 지역 코드는 그대로", async () => {
+    const r = await db.query<{ lawd_cd: string; reb_cls_id: number | null }>("select lawd_cd, reb_cls_id from regions order by lawd_cd");
+    expect(r.rows.filter((x) => x.reb_cls_id == null).map((x) => x.lawd_cd)).toEqual(["28710", "28720", "41800", "41820", "41830"]);
+    expect(new Set(r.rows.map((x) => x.reb_cls_id).filter((v) => v != null)).size).toBe(78);
+    const code = Object.fromEntries(r.rows.map((x) => [x.lawd_cd, x.reb_cls_id]));
+    expect([code["41117"], code["41173"], code["41131"], code["41133"], code["11740"], code["11710"]]).toEqual([50087, 50074, 50078, 50079, 50070, 50069]);
+  });
+
   it("area_band SQL = lib/area.ts", async () => {
     const xs = [54.99, 55, 59.99, 64.99, 65, 79.99, 80, 84.97, 89.99, 90, 114.99, 115, 139.99, 140, 200];
     const r = await db.query<{ b: number | null }>("select area_band(x) b from unnest($1::numeric[]) x", [xs]);
@@ -232,7 +240,7 @@ describe("외부 데이터 테이블 (금리·지수·단지정보)", () => {
     await db.exec("insert into price_index_weekly (region_id, kind, week_date, value) values (1, 'sale', '2026-10-05', 100.62404)");
     await expect(db.query("insert into price_index_weekly (region_id, kind, week_date, value) values (1, 'sale', '2026-10-06', 100)")).rejects.toThrow();
     const reb = await db.query<{ n: number }>("select count(*)::int n from regions where reb_cls_id is not null");
-    expect(reb.rows[0].n).toBe(5);
+    expect(reb.rows[0].n).toBe(78); // 마이그레이션 25: 수도권 시군구 중 R-ONE에 있는 곳 모두
   });
 });
 

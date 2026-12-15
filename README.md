@@ -96,7 +96,7 @@ DB가 다시 한도에 가까워지면 거래 행의 원본 응답(`raw`, 약 13
    - `npm run ingest:localdb -- backfill --from 200601 --to YYYYMM --kind trade --resume`
    - `npm run ingest:localdb -- backfill --from 200601 --to YYYYMM --kind rent --resume`
 4. 매일 자동: `powershell -ExecutionPolicy Bypass -File scripts\localdb-task-install.ps1`로 작업 스케줄러에 등록한다.
-   매일 08:00(꺼져 있었으면 켜진 뒤)에 Docker·로컬 Supabase를 켜고 `daily` → 매매·전월세 백필 이어 받기 순으로 돈다. 기록은 `logs/localdb.log`.
+   매일 08:00(꺼져 있었으면 켜진 뒤)에 Docker·로컬 Supabase를 켜고 `daily` → 매매·전월세 백필 이어 받기 순으로 돈다. 백필이 모두 끝난 뒤부터는 이어서 `index`(부동산원 주간 지수, 군 5곳은 지수 없음) · `supply` · `kapt` · `repeat`도 받는다. 기록은 `logs/localdb.log`.
    지우기: `Unregister-ScheduledTask -TaskName "BDS local DB ingest" -Confirm:$false`
 5. `npm run dev:localdb` → http://localhost:3001 (클라우드를 보는 `npm run dev`의 3000번과 같이 띄울 수 있다. 기간에 10년·전체가 추가된다)
 
