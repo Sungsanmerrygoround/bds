@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/rent", label: "월세" },
   { href: "/events", label: "신고가·하락" },
   { href: "/complex", label: "단지" },
+  { href: "/vs", label: "단지 비교" },
   { href: "/supply", label: "입주 물량" },
   { href: "/watch", label: "★ 관심" },
 ] as const;

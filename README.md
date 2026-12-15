@@ -7,9 +7,9 @@
   - `run.ts` 진입점(인자는 `args.ts`), 작업별 실행은 `jobs/`, API별 호출·응답 파싱은 `molit.ts`·`applyhome.ts`·`ecos.ts`·`reb.ts`·`kapt.ts`
 - `supabase/migrations/` 스키마·집계 함수 (`npm run db:push`로 적용, `-- --dry-run`으로 미리 보기)
 - `app/` 대시보드 (Next.js, 인증 없음. DB 키는 서버에서만 사용)
-  - `/` 추이(+전고점 대비, 부동산원 주간 지수, 금리) · `/compare` 지역 비교(+전고점 대비, 주간 매매지수) · `/rank` 단지 순위(세대수·회전율·전세가율·갭) · `/renewal` 전세 갱신(+금리)
+  - `/` 추이(+전고점 대비, 부동산원 주간 지수, 금리) · `/compare` 지역 비교(+전고점 대비, 주간 매매지수. 지역이 많으면 5곳까지 골라서) · `/rank` 단지 순위(세대수·회전율·전세가율·갭) · `/renewal` 전세 갱신(+금리)
   - `/new` 새로 신고된 거래(수집에서 처음 본 날 기준, 직전 거래 대비. `?fav=1`은 관심 단지만 — 알림 대신 이 주소를 즐겨찾기) · `/rent` 월세(월세 비중, 전월세 전환율)
-  - `/events` 신고가·하락(미등기 표시) · `/events/cancelled` 해제된 거래(계약 당시 신고가였던 해제) · `/complex` 단지(`/complex/compare` 단지 비교) · `/supply` 입주 물량(+입주 전후 전세, 직접 입력한 입주·이주)
+  - `/events` 신고가·하락(미등기 표시) · `/events/cancelled` 해제된 거래(계약 당시 신고가였던 해제) · `/complex` 단지 · `/vs` 단지 비교(A·B 1:1, 전용면적은 따로 고름. 여러 단지는 `/complex/compare`) · `/supply` 입주 물량(+입주 전후 전세, 직접 입력한 입주·이주)
   - `/watch` 관심 단지: ★로 저장, 로그인 없이 브라우저 쿠키(`bds_fav`)에 기기별로 보관
   - 넓은 화면은 왼쪽 필터 레일, 좁은 화면(1024px 미만)은 요약 칩 + 바텀시트
 - `lib/` 순수 로직(기간·면적 구간·차트 경로·순위 지표)과 서버 전용 DB 조회(`queries/`, 영역별 파일)
@@ -50,7 +50,7 @@ Supabase 무료 플랜은 자동 백업이 없다. 거래는 API에서 다시 �
   표 구조는 마이그레이션에 있으므로 데이터만 담고, 거래의 원본 응답(`raw`)은 뺀다(`--with-raw`로 포함).
   `backups/`는 git에서 빠지고 OneDrive가 클라우드로 동기화한다. 다른 곳에 두려면 `BACKUP_DIR`.
 - `npm run db:verify-backup` → 가장 최근 백업을 메모리 Postgres(PGlite, 마이그레이션 적용)에 실제로 복원해 행 수를 대조한다.
-- 자동 실행: `powershell -ExecutionPolicy Bypass -File scriptsackup-task-install.ps1`로 작업 스케줄러에 등록한다.
+- 자동 실행: `powershell -ExecutionPolicy Bypass -File scripts\backup-task-install.ps1`로 작업 스케줄러에 등록한다.
   매일 12:30(꺼져 있었으면 켜진 뒤)에 돌지만 최근 백업이 6일 안이면 건너뛰므로 사실상 주 1회이고, 새 백업은 바로 복원 검증한다.
   기록은 `backups/backup.log`. 지우기: `Unregister-ScheduledTask -TaskName "BDS DB backup" -Confirm:$false`
 - 복원: 새 Postgres(새 Supabase 프로젝트 등)에 `npx supabase db push --db-url <대상>`으로 마이그레이션을 적용한 뒤
@@ -79,8 +79,26 @@ GitHub Actions 실행 화면에 경고(노란 주석)로만 남는다. 로컬에
 송파는 2026-10-11 DB 용량 때문에 뺐다(전월세 행의 1/3). 다시 넣는 방법은 `supabase/migrations/20261011000015_drop_songpa.sql` 주석 참고.
 DB가 다시 한도에 가까워지면 거래 행의 원본 응답(`raw`, 약 130MB, 화면에서 안 씀)을 비우는 것이 다음 순서.
 
-매매·전월세는 2021년 10월부터 5년치를 보관한다(Supabase 무료 한도 500MB 안). 과거 달을 더 받으려면
+운영(클라우드) DB는 매매·전월세를 2021년 10월부터 5년치만 보관한다(Supabase 무료 한도 500MB 안). 더 긴 기간과 수도권 전체는 아래 로컬 DB에서 본다. 과거 달을 더 받으려면
 `npm run ingest -- backfill --from YYYYMM --to YYYYMM`. 새로 받는 거래는 원본 응답(`raw`)을 저장하지 않는다.
+
+## 수도권 로컬 DB (이 PC)
+
+서울·인천·경기 시군구 83곳 전체와 API가 주는 전 기간(매매 2006년 1월~, 전월세 2011년 1월~)은 무료 클라우드 DB에 들어가지 않아
+이 PC의 로컬 Supabase(Docker)에 받는다. 클라우드와 배포 사이트는 관심 지역 5곳·5년치 그대로다.
+
+- 지역은 `regions.is_active`로 켠다. 마이그레이션은 새 지역을 꺼진 채로 넣고, `localdb:start`가 로컬에서만 모두 켠다(로컬 주소가 아니면 멈춤).
+- 지역 코드는 현재 코드만 쓴다. API가 과거 계약월도 새 코드로 주므로(옛 부천·화성·인천 중구 코드는 과거 달도 0건) 따로 이을 필요가 없다.
+
+1. Docker Desktop을 켠다(BIOS에서 CPU 가상화가 켜져 있어야 한다).
+2. `npm run localdb:start`: 로컬 Supabase를 띄우고 `.env.localdb`를 만든다. 끌 때는 `npm run localdb:stop`(데이터는 남는다).
+3. 과거 자료 받기. 최근 달부터 모든 지역을 받고, API 하루 호출 한도에 걸려 멈추면 다음 날 같은 명령으로 이어 받는다(`--resume`: 이미 받은 지역·달은 건너뜀).
+   - `npm run ingest:localdb -- backfill --from 200601 --to YYYYMM --kind trade --resume`
+   - `npm run ingest:localdb -- backfill --from 200601 --to YYYYMM --kind rent --resume`
+4. 매일 자동: `powershell -ExecutionPolicy Bypass -File scripts\localdb-task-install.ps1`로 작업 스케줄러에 등록한다.
+   매일 08:00(꺼져 있었으면 켜진 뒤)에 Docker·로컬 Supabase를 켜고 `daily` → 매매·전월세 백필 이어 받기 순으로 돈다. 기록은 `logs/localdb.log`.
+   지우기: `Unregister-ScheduledTask -TaskName "BDS local DB ingest" -Confirm:$false`
+5. `npm run dev:localdb` → http://localhost:3001 (클라우드를 보는 `npm run dev`의 3000번과 같이 띄울 수 있다. 기간에 10년·전체가 추가된다)
 
 ## 배포
 

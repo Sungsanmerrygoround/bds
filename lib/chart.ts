@@ -172,7 +172,8 @@ export interface TimeScale {
 
 /**
  * 시간축 공통: n개 점을 [L0, w−R0]에 고르게 놓고, 달이 바뀌는 점(starts)에 눈금·연도 표시.
- * 눈금 간격은 1·3·6·12개월 중 라벨 사이가 44px 이상인 것, 첫 연도 라벨은 다음 1월 라벨과 겹치지 않을 때만.
+ * 눈금 간격은 1·3·6·12개월(긴 기간은 2·5·10년) 중 라벨 사이가 44px 이상인 것, 첫 연도 라벨은 다음 1월 라벨과 겹치지 않을 때만.
+ * 1년이 36px보다 좁으면 연도 구분선·라벨도 2·5·10년마다.
  * ym(i) = i번째 점의 YYYYMM, perMonth = 한 달에 든 점 수 (월 1, 주 약 4.35).
  */
 function scale(n: number, w: number, L0: number, R0: number, starts: number[], ym: (i: number) => string, perMonth: number): TimeScale {
@@ -180,11 +181,13 @@ function scale(n: number, w: number, L0: number, R0: number, starts: number[], y
   const X = (i: number) => (n === 1 ? L0 + IW / 2 : L0 + (IW * i) / (n - 1));
   const slot = n > 1 ? IW / (n - 1) : IW;
   const month = (i: number) => Number(ym(i).slice(4));
-  const every = [1, 3, 6, 12].find((m) => slot * perMonth * m >= 44) ?? 12;
+  const year = (i: number) => Number(ym(i).slice(0, 4));
+  const every = [1, 3, 6, 12, 24, 60].find((m) => slot * perMonth * m >= 44) ?? 120;
+  const years = [1, 2, 5].find((y) => slot * perMonth * 12 * y >= 36) ?? 10;
   const xTicks = starts
-    .filter((i) => (month(i) - 1) % every === 0)
+    .filter((i) => (month(i) - 1) % Math.min(every, 12) === 0 && (every <= 12 || year(i) % (every / 12) === 0))
     .map((i) => ({ i, label: every >= 6 ? shortYm(ym(i)) : `${month(i)}월` }));
-  const jans = starts.filter((i) => month(i) === 1 && i > 0);
+  const jans = starts.filter((i) => month(i) === 1 && i > 0 && year(i) % years === 0);
   const yearLabels = [...(jans.length === 0 || X(jans[0]) - X(0) >= 48 ? [0] : []), ...jans].map((i) => ({ i, label: ym(i).slice(0, 4) }));
   return { n, X, slot, xTicks, jans, yearLabels };
 }

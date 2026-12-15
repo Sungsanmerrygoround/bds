@@ -155,6 +155,15 @@ describe("timeScale (월 단위 시간축)", () => {
     ]);
     expect(s.yearLabels.map((y) => y.label)).toEqual(["2022", "2023", "2024", "2025", "2026"]);
   });
+  it("20년치: 눈금·연도 라벨이 겹치지 않게 여러 해마다", () => {
+    for (const [w, L, R] of [[360, 12, 50], [1000, 10, 66]]) {
+      const s = timeScale(monthsBetween("200601", "202612"), w, L, R);
+      const gaps = (xs: { i: number }[]) => xs.slice(1).map((t, k) => s.X(t.i) - s.X(xs[k].i));
+      expect(Math.min(...gaps(s.xTicks))).toBeGreaterThanOrEqual(43);
+      expect(Math.min(...gaps(s.yearLabels))).toBeGreaterThanOrEqual(35);
+      expect(s.xTicks.every((t) => t.label.endsWith(".01"))).toBe(true);
+    }
+  });
   it("한 달뿐이면 가운데, 연도 라벨은 그 달", () => {
     const s = timeScale(["202609"], 1000, 10, 66);
     expect(s.X(0)).toBe(472);

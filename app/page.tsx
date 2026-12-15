@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Dimmed, FilterScope, OptionList, RailLayout } from "./_components/Filters";
+import { Dimmed, FilterScope, OptionList, ParamSelect, RailLayout } from "./_components/Filters";
 import { PeakTable } from "./_components/PeakTable";
 import { RateChart } from "./_components/RateChart";
 import { RepeatIndexPanel } from "./_components/RepeatIndexPanel";
@@ -10,7 +10,8 @@ import { MonthLabel, Spark, SparkBars, Stat, TableDetails, toneText } from "./_c
 import { BandOptions, PeriodOptions } from "./_components/FilterPresets";
 import { AREA_BAND_LABEL, bandText, parseBand } from "@/lib/area";
 import { deltaTone, eokNumber, formatDelta, formatEok, formatYm, shortYm } from "@/lib/format";
-import { findGroup } from "@/lib/params";
+import { homeGroup, isManyGroups } from "@/lib/groups";
+import { findGroup, groupOptions } from "@/lib/params";
 import { getGroups, getTrend } from "@/lib/queries";
 import { addMonths, DATA_START, lastCompleteYm, minYm, monthsBetween, partialFromYm, rangeLabel, resolveRange } from "@/lib/range";
 import { jeonseRatio, pctChange, peakRecovery } from "@/lib/stats";
@@ -26,7 +27,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
   const range = resolveRange(sp);
   const band = parseBand(sp.band);
   const groups = await getGroups();
-  const group = findGroup(groups, sp.g) ?? groups[0];
+  const group = findGroup(groups, sp.g) ?? homeGroup(groups);
   if (!group) notFound(); // 지역 그룹이 하나도 없으면(시드 전 DB) 그릴 것이 없다
   // 전세 기준: 기본은 갱신 제외(새로 계약하는 시세). 갱신 계약은 종전 보증금에 묶여 중위가를 낮춘다.
   const jeonseBasis = sp.jb === "all" ? "all" : "new";
@@ -36,9 +37,11 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
 
   // 전고점 대비를 위해 보관 기간 전체를 받는다 (1년 전 비교·12개월 스파크라인도 여기서)
   const fetchFrom = minYm(range.from, DATA_START);
+  // 지역 목록 옆의 최근 중위가는 지역이 적을 때만 (많으면 선택 상자라 보여 줄 곳이 없다)
+  const many = isManyGroups(groups);
   const [rows, groupLatest] = await Promise.all([
     getTrend(group.id, band, fetchFrom, range.to, jeonseBasis),
-    Promise.all(groups.map((g) => getTrend(g.id, band, lastDone, lastDone).then((r) => r[0]?.trade_median ?? null))),
+    Promise.all((many ? [] : groups).map((g) => getTrend(g.id, band, lastDone, lastDone).then((r) => r[0]?.trade_median ?? null))),
   ]);
   // 보관 기간 전체로 만들어야 3개월 평균의 선택 기간 첫 달도 앞 두 달을 반영한다
   const full = termPoints(rows, monthsBetween(fetchFrom, range.to), partialFrom);
@@ -70,13 +73,17 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
         summary={[group.name, bandText(band), rangeLabel(range), ...(jeonseBasis === "all" ? ["전세 갱신 포함"] : [])]}
         rail={
           <>
-            <OptionList
-              label={`지역 · ${shortYm(lastDone)} 매매 중위`}
-              param="g"
-              value={String(group.id)}
-              cols={1}
-              options={groups.map((g, i) => ({ value: String(g.id), label: g.name, aside: formatEok(groupLatest[i]) }))}
-            />
+            {many ? (
+              <ParamSelect label="지역" param="g" value={String(group.id)} options={groupOptions(groups).slice(1)} wide />
+            ) : (
+              <OptionList
+                label={`지역 · ${shortYm(lastDone)} 매매 중위`}
+                param="g"
+                value={String(group.id)}
+                cols={1}
+                options={groups.map((g, i) => ({ value: String(g.id), label: g.name, aside: formatEok(groupLatest[i]) }))}
+              />
+            )}
             <BandOptions band={band} />
             <OptionList label="전세 기준" param="jb" value={jeonseBasis} cols={2}
               options={[{ value: "new", label: "신규 계약", aside: "갱신 제외" }, { value: "all", label: "전체", aside: "갱신 포함" }]} />
@@ -86,8 +93,7 @@ export default async function TrendPage({ searchParams }: PageProps<"/">) {
       >
         <Dimmed className="flex flex-col gap-4">
           <p className="hidden text-body text-ink-2 lg:block">
-            {group.name}
-            <span className="text-muted"> ({group.regions.map((r) => r.sigungu_name).join(", ")})</span> · {band == null ? "전체 면적" : AREA_BAND_LABEL[band]} ·{" "}
+            {group.name} · {band == null ? "전체 면적" : AREA_BAND_LABEL[band]} ·{" "}
             <span className="mono">{formatYm(range.from)} – {formatYm(range.to)}</span>
             <span className="text-muted"> · 전세는 {jeonseBasis === "new" ? "신규 계약 기준(갱신 제외)" : "갱신 포함 전체 계약 기준"}</span>
           </p>

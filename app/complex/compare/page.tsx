@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CompareCharts, type CompareSeries } from "../../_components/CompareCharts";
 import { Dimmed, FilterScope, OptionList, RailLayout } from "../../_components/Filters";
-import { inputCls } from "../../_components/styles";
+import { inputCls, outlineLinkCls } from "../../_components/styles";
 import { BandOptions, PeriodOptions } from "../../_components/FilterPresets";
 import { AREA_BAND_LABEL, bandText, parseBand } from "@/lib/area";
 import { getFavorites } from "@/lib/favorites";
@@ -20,7 +20,7 @@ const MAX = 5;
 
 const pctText = (v: number | null) => (v == null ? "-" : `${Math.round(v)}%`);
 
-export const metadata: Metadata = { title: "단지 비교" };
+export const metadata: Metadata = { title: "여러 단지 비교" };
 
 export default async function ComplexComparePage({ searchParams }: PageProps<"/complex/compare">) {
   const sp = await searchParams;
@@ -83,7 +83,12 @@ export default async function ComplexComparePage({ searchParams }: PageProps<"/c
   return (
     <FilterScope>
       <Link href="/complex" className="py-1.5 text-body text-ink-2 hover:underline">← 단지</Link>
-      <h1 className="mb-3 mt-2 text-title font-semibold">단지 비교</h1>
+      <div className="mb-3 mt-2 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-title font-semibold">여러 단지 비교</h1>
+        {valid.length >= 2 && (
+          <Link href={`/vs?a=${encodeURIComponent(valid[0])}&b=${encodeURIComponent(valid[1])}`} className={outlineLinkCls}>앞의 두 단지만 1:1로</Link>
+        )}
+      </div>
 
       <section className="panel mb-4 flex flex-col gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">

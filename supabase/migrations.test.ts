@@ -34,13 +34,15 @@ beforeAll(async () => {
 });
 
 describe("migrations", () => {
-  it("시드: 4개 그룹, 5개 시군구(송파 제외), 구성남은 2개 시군구", async () => {
-    const g = await db.query<{ name: string; n: number }>(
-      "select g.name, count(*)::int n from regions r join region_groups g on g.id = r.group_id group by g.name");
-    expect(g.rows).toHaveLength(4);
-    expect(g.rows.find((r) => r.name === "구성남")?.n).toBe(2);
-    expect(g.rows.find((r) => r.name === "송파")).toBeUndefined();
-    expect((await db.query("select 1 from region_groups where name = '송파'")).rows).toHaveLength(0);
+  it("지역: 수도권 83개 시군구, 그룹 하나 = 시군구 하나, 켜진 곳은 관심 지역 5곳뿐", async () => {
+    const r = await db.query<{ name: string; sigungu_name: string; lawd_cd: string; is_active: boolean; exclude_dongs: string[] }>(
+      "select g.name, r.sigungu_name, r.lawd_cd, r.is_active, r.exclude_dongs from region_groups g left join regions r on r.group_id = g.id order by g.sort_order");
+    expect(r.rows).toHaveLength(83);
+    expect(new Set(r.rows.map((x) => x.lawd_cd)).size).toBe(83);
+    expect(r.rows.every((x) => x.name === x.sigungu_name && x.exclude_dongs.length === 0)).toBe(true);
+    expect(r.rows.map((x) => x.lawd_cd)).toEqual(r.rows.map((x) => x.lawd_cd).sort());
+    expect(["11", "28", "41"].map((p) => r.rows.filter((x) => x.lawd_cd.startsWith(p)).length)).toEqual([25, 11, 47]);
+    expect(r.rows.filter((x) => x.is_active).map((x) => x.lawd_cd)).toEqual(["11740", "41117", "41131", "41133", "41173"]);
   });
 
   it("area_band SQL = lib/area.ts", async () => {

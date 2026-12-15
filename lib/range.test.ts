@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, addMonths, byMonth, DATA_START, currentYm, daysBetween, kstDateOf, lastCompleteYm, maxYm, minYm, monthEnd, monthsAgo, monthsBetween, monthStart, partialFromYm,
+  addDays, addMonths, byMonth, DATA_START, currentYm, daysBetween, kstDateOf, lastCompleteYm, maxYm, minYm, monthEnd, monthsAgo, monthsBetween, monthStart, partialFromYm, rangePresets,
   partialIndex, rangeLabel, recentMonths, resolveRange, ymOfDate,
 } from "./range";
 
@@ -56,6 +56,11 @@ describe("range", () => {
   it("집계 중 시작 월 / 집계 끝난 최근 달", () => {
     expect(partialFromYm(now)).toBe("202608");
     expect(lastCompleteYm(now)).toBe("202607");
+  });
+  it("10년·전체 프리셋은 자료가 10년 넘게 있는 DB에서만", () => {
+    expect(rangePresets("202110").map((p) => p.key)).toEqual(["6m", "1y", "2y", "3y", "5y"]);
+    expect(rangePresets("200601").map((p) => p.key)).toEqual(["6m", "1y", "2y", "3y", "5y", "10y", "all"]);
+    expect(resolveRange({ range: "all" }, now).key).toBe("3y"); // 클라우드 기본값에서는 모르는 값
   });
   it("rangeLabel", () => {
     expect(rangeLabel({ from: "202310", to: "202609", key: "3y" })).toBe("3년");

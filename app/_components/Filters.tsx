@@ -300,22 +300,72 @@ export function FilterBar({ children }: { children: ReactNode }) {
   return <div className="panel mb-4 flex flex-wrap items-end gap-x-5 gap-y-3 px-4 py-3">{children}</div>;
 }
 
-export function ParamSelect({ label, param, value, options }: {
+interface SelectOption {
+  value: string;
+  label: string;
+  sido?: string; // 있으면 시도별로 묶어 보여 준다
+}
+
+/** 선택 상자의 항목들: 시도가 없는 것 먼저, 나머지는 시도별 묶음 */
+function SelectOptions({ options }: { options: SelectOption[] }) {
+  const item = (o: SelectOption) => <option key={o.value} value={o.value}>{o.label}</option>;
+  const sidos = [...new Set(options.flatMap((o) => (o.sido ? [o.sido] : [])))];
+  return (
+    <>
+      {options.filter((o) => !o.sido).map(item)}
+      {sidos.map((s) => <optgroup key={s} label={s}>{options.filter((o) => o.sido === s).map(item)}</optgroup>)}
+    </>
+  );
+}
+
+export function ParamSelect({ label, param, value, options, wide = false }: {
   label: string;
   param: string;
   value: string;
-  options: { value: string; label: string }[];
+  options: SelectOption[];
+  wide?: boolean; // 필터 레일 폭을 채움
 }) {
   const { setParams, valueOf } = useFilters();
   return (
-    <label className="block">
-      <span className="cap mb-1 block">{label}</span>
-      <select value={valueOf(param, value) ?? value} onChange={(e) => setParams({ [param]: e.target.value })} className={inputCls}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
+    <label className={wide ? "block lg:px-2.5" : "block"}>
+      <span className={`cap block ${wide ? "pb-1.5" : "mb-1"}`}>{label}</span>
+      <select value={valueOf(param, value) ?? value} onChange={(e) => setParams({ [param]: e.target.value })} className={`${inputCls} ${wide ? "w-full" : ""}`}>
+        <SelectOptions options={options} />
       </select>
     </label>
+  );
+}
+
+/** 필터 레일: 여러 개 고르기 (고른 것 칩 + 추가 선택 상자). URL에는 쉼표로 이은 값 */
+export function MultiPick({ label, param, values, options, max }: {
+  label: string;
+  param: string;
+  values: string[];
+  options: SelectOption[];
+  max: number;
+}) {
+  const { setParams, valueOf } = useFilters();
+  const current = (valueOf(param, values.join(",")) ?? "").split(",").filter(Boolean);
+  const set = (next: string[]) => setParams({ [param]: next.join(",") });
+  const nameOf = new Map(options.map((o) => [o.value, o.label]));
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5 lg:px-2.5">
+      <div className="cap">{label} {current.length}/{max}</div>
+      {current.map((v) => (
+        <div key={v} className="flex min-h-10 items-center justify-between rounded border border-line bg-surface-2 pl-2.5 text-body">
+          <span className="min-w-0 truncate">{nameOf.get(v)}</span>
+          {current.length > 1 && (
+            <button type="button" onClick={() => set(current.filter((x) => x !== v))} aria-label={`${nameOf.get(v)} 빼기`} className="flex h-10 w-10 shrink-0 items-center justify-center text-muted hover:text-ink">✕</button>
+          )}
+        </div>
+      ))}
+      {current.length < max && (
+        <select value="" onChange={(e) => e.target.value && set([...current, e.target.value])} aria-label={`${label} 추가`} className={`${inputCls} w-full`}>
+          <option value="">+ 추가</option>
+          <SelectOptions options={options.filter((o) => !current.includes(o.value))} />
+        </select>
+      )}
+    </div>
   );
 }
 

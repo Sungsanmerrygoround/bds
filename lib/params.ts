@@ -27,10 +27,10 @@ export function findGroup<G extends { id: number }>(groups: G[], v: Param): G | 
 /** 고른 지역 그룹 이름, 고르지 않았으면 '전체 지역' */
 export const groupLabel = (g: { name: string } | null | undefined) => g?.name ?? "전체 지역";
 
-/** 지역 필터 선택지: 전체 + 그룹들 */
-export const groupOptions = (groups: { id: number; name: string }[]) => [
+/** 지역 필터 선택지: 전체 + 지역들 (sido = 선택 상자에서 묶는 시도 이름) */
+export const groupOptions = (groups: { id: number; name: string; regions?: { sido: string }[] }[]): { value: string; label: string; sido?: string }[] => [
   { value: "all", label: "전체" },
-  ...groups.map((g) => ({ value: String(g.id), label: g.name })),
+  ...groups.map((g) => ({ value: String(g.id), label: g.name, sido: g.regions?.[0]?.sido })),
 ];
 
 /** 지역 필터의 현재 값 (전체면 "all") */

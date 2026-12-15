@@ -1,17 +1,28 @@
 // 조회 기간(YYYYMM) 계산. URL: ?range=1y 또는 ?from=202301&to=202609
 import { shortYm } from "./format";
 
-export const RANGE_PRESETS = [
+/** URL·환경변수의 YYYYMM 검사: 연도 1900~2099, 월 01~12 (from=100001 같은 값이 수천 개월 계산이 되지 않게) */
+const isYm = (v: unknown): v is string =>
+  typeof v === "string" && /^(19|20)\d{4}$/.test(v) && Number(v.slice(4)) >= 1 && Number(v.slice(4)) <= 12;
+
+/**
+ * 보관 중인 실거래 첫 달. 클라우드 DB는 5년치(2021-10~).
+ * 수도권 로컬 DB는 .env.localdb의 NEXT_PUBLIC_DATA_START=200601 (매매 2006-01~, 전월세 2011-01~).
+ * 필터(클라이언트)도 쓰므로 NEXT_PUBLIC_이고, 빌드 때 값이 박히게 process.env를 그대로 적는다.
+ */
+export const DATA_START = isYm(process.env.NEXT_PUBLIC_DATA_START) ? process.env.NEXT_PUBLIC_DATA_START : "202110";
+
+/** 기간 프리셋. 10년·전체는 자료가 그만큼 있는 DB에서만 (months가 Infinity면 보관 시작부터) */
+export const rangePresets = (dataStart: string): { key: string; label: string; months: number }[] => [
   { key: "6m", label: "6개월", months: 6 },
   { key: "1y", label: "1년", months: 12 },
   { key: "2y", label: "2년", months: 24 },
   { key: "3y", label: "3년", months: 36 },
   { key: "5y", label: "5년", months: 60 },
-] as const;
+  ...(dataStart < "201701" ? [{ key: "10y", label: "10년", months: 120 }, { key: "all", label: "전체", months: Infinity }] : []),
+];
+export const RANGE_PRESETS = rangePresets(DATA_START);
 export const DEFAULT_RANGE = "3y";
-
-/** 보관 중인 실거래 첫 달 (5년치) */
-export const DATA_START = "202110";
 
 export interface MonthRange {
   from: string;
@@ -63,10 +74,6 @@ export function byMonth<T extends { ym: string }, V>(months: string[], rows: T[]
   });
 }
 
-/** URL에서 받은 YYYYMM 검사: 연도 1900~2099, 월 01~12 (from=100001 같은 값이 수천 개월 계산이 되지 않게) */
-const isYm = (v: unknown): v is string =>
-  typeof v === "string" && /^(19|20)\d{4}$/.test(v) && Number(v.slice(4)) >= 1 && Number(v.slice(4)) <= 12;
-
 /**
  * 신고 기한(계약 후 30일) 때문에 이번 달과 지난달 거래는 아직 덜 집계돼 있다.
  * 이 달부터(포함) 집계 중으로 본다.
@@ -111,7 +118,7 @@ export function resolveRange(
     if (from <= end) return { from, to: end, key: "custom" };
   }
   const preset = RANGE_PRESETS.find((p) => p.key === sp.range) ?? RANGE_PRESETS.find((p) => p.key === DEFAULT_RANGE)!;
-  return { from: addMonths(to, -(preset.months - 1)), to, key: preset.key };
+  return { from: preset.months === Infinity ? DATA_START : addMonths(to, -(preset.months - 1)), to, key: preset.key };
 }
 
 /** 202609 → "2026-09-01" */

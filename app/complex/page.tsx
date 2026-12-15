@@ -21,7 +21,7 @@ export default async function ComplexSearchPage({ searchParams }: PageProps<"/co
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-title font-semibold">단지</h1>
-        <Link href="/complex/compare" className={outlineLinkCls}>단지 비교</Link>
+        <Link href="/complex/compare" className={outlineLinkCls}>여러 단지 비교</Link>
       </div>
       <form className="panel mb-4 flex flex-wrap items-end gap-3 px-4 py-3" action="/complex">
         <label className="block">

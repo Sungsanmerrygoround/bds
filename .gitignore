@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-localdb/
 /out/
 
 # production
@@ -49,3 +50,6 @@ next-env.d.ts
 
 # DB 백업 (npm run db:backup)
 /backups/
+
+# 수도권 로컬 DB 매일 수집 기록 (scripts/localdb-task.ps1)
+/logs/

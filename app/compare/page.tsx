@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Dimmed, FilterScope, OptionList, RailLayout } from "../_components/Filters";
+import { Dimmed, FilterScope, MultiPick, OptionList, RailLayout } from "../_components/Filters";
 import { CompareCharts, type CompareSeries } from "../_components/CompareCharts";
 import { PeakTable } from "../_components/PeakTable";
 import { MonthLabel, TableDetails } from "../_components/ui";
@@ -7,7 +7,8 @@ import { WeeklyChart, type WeeklySeries } from "../_components/WeeklyChart";
 import { BandOptions, PeriodOptions } from "../_components/FilterPresets";
 import { AREA_BAND_LABEL, bandText, parseBand } from "@/lib/area";
 import { formatEok, formatYm, shortYm } from "@/lib/format";
-import { groupColor } from "@/lib/groups";
+import { groupColor, PICK_MAX, pickGroups } from "@/lib/groups";
+import { groupOptions, paramStr } from "@/lib/params";
 import { rebase, weeklyValues } from "@/lib/chart";
 import { getGroups, getTrend, getWeeklyIndex } from "@/lib/queries";
 import { byMonth, DATA_START, lastCompleteYm, minYm, monthEnd, monthsBetween, monthStart, partialIndex, rangeLabel, resolveRange } from "@/lib/range";
@@ -21,7 +22,8 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
   const band = parseBand(sp.band);
   const mode = sp.view === "index" ? "index" : "price";
 
-  const groups = await getGroups();
+  const allGroups = await getGroups();
+  const groups = pickGroups(allGroups, paramStr(sp.gs));
   // 전고점 대비를 위해 보관 기간 전체를 받고, 차트는 기간만 쓴다
   const histFrom = minYm(range.from, DATA_START);
   const trends = await Promise.all(groups.map((g) => getTrend(g.id, band, histFrom, range.to)));
@@ -44,7 +46,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
   }));
   const hasData = series.some((s) => s.price.some((v) => v != null));
 
-  // 부동산원 주간 매매지수: 구마다 한 선, 기간 첫 주 = 100 (구성남은 같은 색 실선·점선)
+  // 부동산원 주간 매매지수: 구마다 한 선, 기간 첫 주 = 100
   const weekRows = await getWeeklyIndex(groups.flatMap((g) => g.regions.map((r) => r.id)), ["sale"], monthStart(range.from), monthEnd(range.to));
   const weeks = [...new Set(weekRows.map((r) => r.week_date))].sort();
   const weekly: WeeklySeries[] = groups.flatMap((g, i) => g.regions.map((r, j) => ({
@@ -59,9 +61,12 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
     <FilterScope>
       <h1 className="sr-only">지역 비교</h1>
       <RailLayout
-        summary={[bandText(band), rangeLabel(range), mode === "price" ? "가격" : "지수"]}
+        summary={[...(allGroups.length > PICK_MAX ? [`지역 ${groups.length}곳`] : []), bandText(band), rangeLabel(range), mode === "price" ? "가격" : "지수"]}
         rail={
           <>
+            {allGroups.length > PICK_MAX && (
+              <MultiPick label="지역" param="gs" values={groups.map((g) => String(g.id))} options={groupOptions(allGroups).slice(1)} max={PICK_MAX} />
+            )}
             <OptionList
               label="보기"
               param="view"
@@ -93,7 +98,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
           {weeks.length > 1 && (
             <WeeklyChart title="주간 매매가격지수" unit={`한국부동산원 · 기간 첫 주(${weeks[0].slice(2).replace(/-/g, ".")})=100`} weeks={weeks} series={weekly} height={240}
               note="매주 목요일 발표 · 괄호는 전주 대비">
-              실거래보다 빠른 흐름을 봅니다. 부동산원 지수는 구 전체 기준이라 구성남의 창곡동 제외는 반영되지 않습니다.
+              실거래보다 빠른 흐름을 봅니다.
             </WeeklyChart>
           )}
 

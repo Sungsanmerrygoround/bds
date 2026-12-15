@@ -8,7 +8,7 @@ import { GroupSelect } from "../_components/FilterPresets";
 import { getFavorites } from "@/lib/favorites";
 import { deltaTone, formatEok, formatPct, shortDate, shortPlace } from "@/lib/format";
 import { findGroup, findOption } from "@/lib/params";
-import { getGroups, getNewRents, getNewTrades, NEW_DEAL_LIMIT, type NewRent, type NewTrade } from "@/lib/queries";
+import { getGroups, getNewDealsFloor, getNewRents, getNewTrades, NEW_DEAL_LIMIT, type NewRent, type NewTrade } from "@/lib/queries";
 import { addDays, daysBetween, kstDateOf, todayKst } from "@/lib/range";
 import { isJeonse, isNewContract, median, pctChange } from "@/lib/stats";
 
@@ -28,8 +28,6 @@ const KINDS = [
   { value: "trade", label: "매매" },
   { value: "rent", label: "전월세" },
 ];
-// 이 날 전에 처음 본 행은 과거 5년치를 한꺼번에 받은 것(2026-09-28)이라 '새 신고'가 아니다
-const FIRST_SEEN_FLOOR = "2026-09-29";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const dayLabel = (date: string) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 (${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
@@ -79,7 +77,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/new">): Pro
 
 export default async function NewDealsPage({ searchParams }: PageProps<"/new">) {
   const sp = await searchParams;
-  const [groups, favs] = await Promise.all([getGroups(), getFavorites()]);
+  const [groups, favs, floor] = await Promise.all([getGroups(), getFavorites(), getNewDealsFloor()]);
   const groupId = findGroup(groups, sp.g)?.id ?? null;
   const days = findOption(PERIODS, sp.d)?.value ?? "3";
   const kind = sp.kind === "rent" ? "rent" : "trade";
@@ -91,7 +89,8 @@ export default async function NewDealsPage({ searchParams }: PageProps<"/new">) 
 
   const today = todayKst();
   const wanted = addDays(today, -(Number(days) - 1));
-  const sinceDay = wanted > FIRST_SEEN_FLOOR ? wanted : FIRST_SEEN_FLOOR;
+  // 마지막 백필 날까지 처음 본 행은 과거 자료를 한꺼번에 받은 것이라 '새 신고'가 아니다
+  const sinceDay = floor && floor > wanted ? floor : wanted;
   const since = `${sinceDay}T00:00:00+09:00`;
   const [trades, rents] = await Promise.all([
     kind === "trade" && !skip ? getNewTrades(since, groupId, only) : Promise.resolve([] as NewTrade[]),

@@ -94,7 +94,7 @@ export default async function ComplexPage({ params, searchParams }: PageProps<"/
       <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1">
         <h1 className="text-title font-semibold">{complex.apt_nm}</h1>
         <FavButton aptSeq={complex.apt_seq} on={favs.includes(complex.apt_seq)} name={complex.apt_nm} size="lg" />
-        <Link href={`/complex/compare?ids=${encodeURIComponent(complex.apt_seq)}`} className={`ml-auto ${outlineLinkCls}`}>
+        <Link href={`/vs?a=${encodeURIComponent(complex.apt_seq)}`} className={`ml-auto ${outlineLinkCls}`}>
           다른 단지와 비교
         </Link>
       </div>

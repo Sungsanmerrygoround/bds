@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useState, type ReactNode } from "react";
 import { linearY, niceTicks, timeScale, toIndex } from "@/lib/chart";
-import { longYm, shortYm } from "@/lib/format";
+import { formatCount, longYm, shortYm } from "@/lib/format";
 import {
   AxisTags, axisLayout, chartPad, chartPanel, ChartTitle, Crosshair, fx, GridLines, HoverDot, lastTags, pointerSelect, SeriesLine, Swatch,
   useWidth, XAxis, YearMarks,
@@ -11,6 +11,9 @@ import {
 // 비교 차트: 대상(지역 또는 단지)별 가격 선 차트 + 월별 거래량 선 차트.
 // 두 차트는 같은 시간축과 크로스헤어를 공유하고, 범례로 대상을 켜고 끈다.
 // 색은 대상에 고정 — 하나를 꺼도 나머지 색이 바뀌지 않는다.
+
+/** 사이에 끼워 넣은 차트(children)도 같은 달을 가리키도록 나눠 쓰는 선택 달 */
+export const HoverContext = createContext<[number | null, (i: number | null) => void]>([null, () => {}]);
 
 export interface CompareSeries {
   id: number | string;
@@ -32,12 +35,13 @@ export interface CompareLabels {
 
 const REGION_LABELS: CompareLabels = { price: "지역별 매매 중위가", count: "지역별 월별 매매 거래량", noun: "지역" };
 
-export function CompareCharts({ months, partialFrom, series, mode, labels = REGION_LABELS }: {
+export function CompareCharts({ months, partialFrom, series, mode, labels = REGION_LABELS, children }: {
   months: string[];
   partialFrom: number; // 이 인덱스부터 집계 중(점선)
   series: CompareSeries[];
-  mode: "price" | "index";
+  mode: "price" | "index" | "pyeong"; // pyeong: price에 3.3㎡당 가격(만원)을 넣는다
   labels?: CompareLabels;
+  children?: ReactNode; // 가격 차트와 거래량 차트 사이에 넣을 내용 (단지 A·B의 가격 차 차트)
 }) {
   const { ref, w } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
@@ -48,8 +52,8 @@ export function CompareCharts({ months, partialFrom, series, mode, labels = REGI
   const lastDone = Math.max(0, Math.min(partialFrom, n) - 1);
   const h = hover ?? lastDone;
 
-  const vals = new Map(series.map((s) => [s.id, mode === "price" ? s.price.map((v) => (v == null ? null : v / 10000)) : toIndex(s.price)]));
-  const fmt = (v: number | null) => (v == null ? "-" : mode === "price" ? `${v.toFixed(2)}억` : v.toFixed(0));
+  const vals = new Map(series.map((s) => [s.id, mode === "price" ? s.price.map((v) => (v == null ? null : v / 10000)) : mode === "index" ? toIndex(s.price) : s.price]));
+  const fmt = (v: number | null) => (v == null ? "-" : mode === "price" ? `${v.toFixed(2)}억` : mode === "index" ? v.toFixed(0) : `${formatCount(v)}만`);
   const tagFmt = (v: number) => (mode === "price" ? v.toFixed(2) : v.toFixed(0));
 
   const toggle = (id: number | string) =>
@@ -98,7 +102,7 @@ export function CompareCharts({ months, partialFrom, series, mode, labels = REGI
   return (
     <>
       <section className={chartPanel}>
-        <ChartTitle title={labels.price} unit={mode === "price" ? "억 원" : "지수 · 기간 첫 3개월 평균 = 100"}
+        <ChartTitle title={labels.price} unit={{ price: "억 원", index: "지수 · 기간 첫 3개월 평균 = 100", pyeong: "만 원 · 전용 3.3㎡당" }[mode]}
           right={<span className="mono text-caption text-muted">점선 = 신고 기한(30일) 안이라 집계 중</span>} />
 
         <div role="group" aria-label={`표시할 ${labels.noun}`} className={`${chartPad} flex gap-1.5 overflow-x-auto sm:flex-wrap`}>
@@ -142,6 +146,8 @@ export function CompareCharts({ months, partialFrom, series, mode, labels = REGI
           )}
         </div>
       </section>
+
+      {children && <HoverContext value={[hover, setHover]}>{children}</HoverContext>}
 
       <section className={chartPanel}>
         <ChartTitle title={labels.count} unit="건" />

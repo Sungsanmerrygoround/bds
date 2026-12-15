@@ -50,6 +50,45 @@ async function refreshMonths(db: Db): Promise<string[]> {
   return recentMonths(to + 1).slice(0, to - from + 1);
 }
 
+/** 실거래 API가 자료를 주는 첫 계약월 (2026-12-14 확인: 그 전 달은 0건) */
+export const API_START: Record<Kind, string> = { trade: "200601", rent: "201101" };
+
+export interface DealTask {
+  lawd: string;
+  ym: string;
+  kind: Kind;
+}
+
+/**
+ * 받을 (지역, 달, 종류) 순서.
+ * backfill은 최근 달부터 모든 지역을 채운다 — 호출 한도(API별 하루 약 1만 회)로 며칠에 나눠 받는 동안에도 최근 자료부터 화면에 쓸 수 있게.
+ * 그 밖(daily·refresh)은 지역마다 달 순서대로.
+ */
+export function orderTasks(job: Args["job"], lawdCodes: string[], months: string[], kinds: Kind[]): DealTask[] {
+  const tasks: DealTask[] = [];
+  if (job === "backfill") {
+    for (const ym of [...months].reverse()) for (const lawd of lawdCodes) for (const kind of kinds) tasks.push({ lawd, ym, kind });
+  } else {
+    for (const lawd of lawdCodes) for (const ym of months) for (const kind of kinds) tasks.push({ lawd, ym, kind });
+  }
+  return tasks.filter((t) => t.ym >= API_START[t.kind]);
+}
+
+async function dealTasks(db: Db, args: Args, lawdCodes: string[], months: string[]): Promise<DealTask[]> {
+  const tasks = orderTasks(args.job, lawdCodes, months, args.kinds);
+  if (!args.resume) return tasks;
+  if (args.job !== "backfill") throw new Error("--resume 은 backfill 에서만 씁니다");
+  const done = await selectAll<{ source: string; lawd_cd: string; deal_ymd: string }>(
+    (a, b) => db.from("ingest_runs").select("source, lawd_cd, deal_ymd")
+      .eq("job", "backfill").eq("status", "ok").in("source", args.kinds).in("lawd_cd", lawdCodes)
+      .order("id").range(a, b),
+    "이전 backfill 기록",
+  );
+  const key = (kind: string, lawd: string, ym: string) => `${kind}|${lawd}|${ym}`;
+  const doneKeys = new Set(done.map((r) => key(r.source, r.lawd_cd, r.deal_ymd)));
+  return tasks.filter((t) => !doneKeys.has(key(t.kind, t.lawd, t.ym)));
+}
+
 export async function runDry(args: Args) {
   if (!args.lawd || !args.from) throw new Error("--dry 에는 --lawd 와 --from 이 필요합니다");
   const counter: CallCounter = { calls: 0 };
@@ -90,48 +129,46 @@ export async function runDeals(args: Args) {
     : recentMonths(36);
 
   console.log(`[${args.job}] batch=${batchId} 지역 ${lawdCodes.join(",")} / ${months[0]}~${months.at(-1)} / ${args.kinds.join("+")}`);
+  const tasks = await dealTasks(db, args, lawdCodes, months);
+  console.log(`  받을 (지역·달·종류) ${tasks.length}개${args.resume ? " (이전 backfill에서 성공한 것 제외)" : ""}`);
   const changedTradeIds: number[] = [];
   let errors = 0;
 
   // 반복 중에 치명 오류(키 오류·호출 한도·DB 오류)로 던져도 이미 저장한 거래의 판단은 하고 나서 다시 던진다
   let failure: unknown = null;
   try {
-    for (const lawd of lawdCodes) {
-      for (const ym of months) {
-        for (const kind of args.kinds) {
-          const run = check(
-            await db.from("ingest_runs")
-              .insert({ batch_id: batchId, job: args.job, source: kind, lawd_cd: lawd, deal_ymd: ym })
-              .select("id").single(),
-            "ingest_runs insert",
-          ) as { id: number };
-          const callsBefore = counter.calls;
-          try {
-            const items = await fetchMonth(kind, lawd, ym, counter);
-            const n = normalize(kind, items, regions, lawd, ym);
-            await upsertComplexes(db, n.complexes, kind);
-            const r = await storeMonth(db, kind, lawd, ym, n.rows);
-            if (kind === "trade") changedTradeIds.push(...r.changedIds);
-            const skipped = n.skipped.small_area + n.skipped.out_of_region;
-            check(await db.from("ingest_runs").update({
-              status: "ok", finished_at: new Date().toISOString(),
-              fetched: items.length, skipped, upserted: r.upserted, inserted: r.inserted,
-              marked_missing: r.markedMissing, api_calls: counter.calls - callsBefore,
-              error: r.missingGuardTripped ? "기존 행 20% 이상이 응답에서 사라져 missing 처리를 건너뜀" : null,
-            }).eq("id", run.id), "ingest_runs update");
-            console.log(`  ${kind} ${lawd} ${ym}: 응답 ${items.length} / 저장 ${r.upserted} (신규 ${r.inserted}) / 제외 ${skipped} / missing ${r.markedMissing}${r.missingGuardTripped ? " ⚠가드" : ""}`);
-          } catch (e) {
-            errors++;
-            const msg = (e as Error).message;
-            console.error(`  ✗ ${kind} ${lawd} ${ym}: ${msg}`);
-            annotateError(`${kind} ${lawd} ${ym}: ${msg}`);
-            await db.from("ingest_runs").update({
-              status: "error", finished_at: new Date().toISOString(),
-              api_calls: counter.calls - callsBefore, error: msg,
-            }).eq("id", run.id);
-            if (e instanceof FatalApiError) throw e; // 키 오류·호출 한도 초과: 계속해도 의미 없음
-          }
-        }
+    for (const { lawd, ym, kind } of tasks) {
+      const run = check(
+        await db.from("ingest_runs")
+          .insert({ batch_id: batchId, job: args.job, source: kind, lawd_cd: lawd, deal_ymd: ym })
+          .select("id").single(),
+        "ingest_runs insert",
+      ) as { id: number };
+      const callsBefore = counter.calls;
+      try {
+        const items = await fetchMonth(kind, lawd, ym, counter);
+        const n = normalize(kind, items, regions, lawd, ym);
+        await upsertComplexes(db, n.complexes, kind);
+        const r = await storeMonth(db, kind, lawd, ym, n.rows);
+        if (kind === "trade") changedTradeIds.push(...r.changedIds);
+        const skipped = n.skipped.small_area + n.skipped.out_of_region;
+        check(await db.from("ingest_runs").update({
+          status: "ok", finished_at: new Date().toISOString(),
+          fetched: items.length, skipped, upserted: r.upserted, inserted: r.inserted,
+          marked_missing: r.markedMissing, api_calls: counter.calls - callsBefore,
+          error: r.missingGuardTripped ? "기존 행 20% 이상이 응답에서 사라져 missing 처리를 건너뜀" : null,
+        }).eq("id", run.id), "ingest_runs update");
+        console.log(`  ${kind} ${lawd} ${ym}: 응답 ${items.length} / 저장 ${r.upserted} (신규 ${r.inserted}) / 제외 ${skipped} / missing ${r.markedMissing}${r.missingGuardTripped ? " ⚠가드" : ""}`);
+      } catch (e) {
+        errors++;
+        const msg = (e as Error).message;
+        console.error(`  ✗ ${kind} ${lawd} ${ym}: ${msg}`);
+        annotateError(`${kind} ${lawd} ${ym}: ${msg}`);
+        await db.from("ingest_runs").update({
+          status: "error", finished_at: new Date().toISOString(),
+          api_calls: counter.calls - callsBefore, error: msg,
+        }).eq("id", run.id);
+        if (e instanceof FatalApiError) throw e; // 키 오류·호출 한도 초과: 계속해도 의미 없음
       }
     }
   } catch (e) {
@@ -141,12 +178,13 @@ export async function runDeals(args: Args) {
   // 이벤트: 백필은 기준선이라 판단하지 않음. daily에서만 새로 들어온/바뀐 거래를 판단.
   // 메모리의 이번 실행 목록만 쓰면, 저장 후 판단 전에 끊긴 실행의 거래가 다음 실행에서는 '기존 행'이라 영원히 빠진다(감사 M1).
   // 그래서 최근 3일 안에 처음 본 거래도 함께 넘긴다. detect_events는 (거래, 종류)마다 on conflict do nothing이라 다시 넘겨도 중복이 없다.
+  // 단 이번에 받은 달의 거래만: 같은 3일 안에 backfill로 처음 들어온 과거 거래(수도권 로컬 DB는 수백만 건)는 판단하지 않는 기준선이다.
   const validity = check(await db.rpc("refresh_event_validity"), "refresh_event_validity") as number;
   let created = 0;
   if (args.job === "daily") {
     const since = new Date(Date.now() - 3 * 86_400_000).toISOString();
     const recent = await selectAll<{ id: number }>(
-      (a, b) => db.from("apt_trades").select("id").gte("first_seen_at", since).order("id").range(a, b),
+      (a, b) => db.from("apt_trades").select("id").gte("first_seen_at", since).gte("deal_date", `${months[0].slice(0, 4)}-${months[0].slice(4)}-01`).order("id").range(a, b),
       "최근 수집 거래",
     );
     const ids = [...new Set([...changedTradeIds, ...recent.map((r) => r.id)])];

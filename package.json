@@ -4,16 +4,20 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:localdb": "node scripts/localdb-dev.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "ingest": "tsx ingest/run.ts",
+    "ingest:localdb": "tsx --env-file=.env.localdb ingest/run.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:backup": "tsx scripts/db-backup.ts backup",
     "db:verify-backup": "tsx scripts/db-backup.ts verify",
     "db:restore": "tsx scripts/db-backup.ts restore",
-    "db:push": "node scripts/db-push.mjs"
+    "db:push": "node scripts/db-push.mjs",
+    "localdb:start": "supabase start && node scripts/localdb-setup.mjs",
+    "localdb:stop": "supabase stop"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",

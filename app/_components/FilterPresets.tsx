@@ -2,18 +2,20 @@
 // 화면을 옮겨 다녀도 조건이 유지되므로 한곳에서 만든다.
 import { OptionList, ParamSelect, RangeList } from "./Filters";
 import { BAND_OPTIONS, bandValue, type AreaBand } from "@/lib/area";
+import { isManyGroups } from "@/lib/groups";
 import { groupOptions, groupValue } from "@/lib/params";
 import { currentYm, type MonthRange } from "@/lib/range";
 
-type Group = { id: number; name: string };
+type Group = { id: number; name: string; regions: { sido: string }[] };
 
 /** 왼쪽 필터 레일: 전용면적 (전체 + 구간) */
 export function BandOptions({ band }: { band: AreaBand | null }) {
   return <OptionList label="전용면적" param="band" value={bandValue(band)} cols={4} options={BAND_OPTIONS} />;
 }
 
-/** 왼쪽 필터 레일: 지역 (전체 + 그룹) */
+/** 왼쪽 필터 레일: 지역 (전체 + 시군구). 지역이 많으면 시도별로 묶은 선택 상자 */
 export function GroupOptions({ groups, groupId }: { groups: Group[]; groupId: number | null | undefined }) {
+  if (isManyGroups(groups)) return <ParamSelect label="지역" param="g" value={groupValue(groupId)} options={groupOptions(groups)} wide />;
   return <OptionList label="지역" param="g" value={groupValue(groupId)} cols={2} options={groupOptions(groups)} />;
 }
 

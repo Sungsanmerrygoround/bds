@@ -9,7 +9,7 @@ import { DEFAULT_BAND } from "@/lib/area";
 import { deltaTone, formatCount, formatEok, formatPct, formatYm, householdParts, shortYm } from "@/lib/format";
 import { findGroup, findOption } from "@/lib/params";
 import { getGroups, getSupply, getTrend } from "@/lib/queries";
-import { groupColor } from "@/lib/groups";
+import { groupColor, isManyGroups } from "@/lib/groups";
 import { addMonths, byMonth, currentYm, DATA_START, lastCompleteYm, maxYm, minYm, monthsBetween, partialIndex } from "@/lib/range";
 import { REACTION_BEFORE, relocationByGroup, supplyByGroup, supplyReactions } from "@/lib/supply";
 
@@ -27,7 +27,11 @@ export const metadata: Metadata = { title: "입주 물량" };
 export default async function SupplyPage({ searchParams }: PageProps<"/supply">) {
   const sp = await searchParams;
   const groups = await getGroups();
-  const groupId = findGroup(groups, sp.g)?.id ?? null;
+  const group = findGroup(groups, sp.g);
+  const groupId = group?.id ?? null;
+  // 지역이 많으면(수도권 로컬 DB) 월별 차트는 시도별로 묶고, 입주와 전세가 비교는 지역을 골랐을 때만 그 지역을 그린다
+  const many = isManyGroups(groups);
+  const histGroups = !many ? groups : group ? [group] : [];
   const win = findOption(WINDOWS, sp.w) ?? WINDOWS[0];
   const showExcluded = sp.excluded === "1";
 
@@ -38,21 +42,26 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
   // 위쪽 차트(선택 기간)와 아래 입주·전세 칸(보관 시작~향후 2년)을 한 번에 받는다
   const [{ projects: allProjects, manual: allManual }, jeonseRows] = await Promise.all([
     getSupply(minYm(from, DATA_START), maxYm(to, histTo)),
-    Promise.all(groups.map((g) => getTrend(g.id, DEFAULT_BAND, DATA_START, now))),
+    Promise.all(histGroups.map((g) => getTrend(g.id, DEFAULT_BAND, DATA_START, now))),
   ]);
   const projects = allProjects.filter((p) => p.move_in_ym >= from && p.move_in_ym <= to);
   const manual = allManual.filter((m) => m.ym >= from && m.ym <= to);
 
   const regionToGroupId = new Map(groups.flatMap((g) => g.regions.map((r) => [r.id, g.id] as const)));
-  const shownGroups = groups.filter((g) => groupId == null || g.id === groupId);
-  const series = shownGroups.map((g) => ({ key: `g${g.id}`, label: g.name, color: groupColor(groups.indexOf(g)) }));
+  // 월별 차트의 묶음: 지역 하나씩, 지역이 많고 고르지 않았으면 시도(음수 id)
+  const sidos = [...new Set(groups.map((g) => g.regions[0].sido))];
+  const bySido = many && !group;
+  const units = bySido ? sidos.map((name, i) => ({ id: -1 - i, name })) : groups;
+  const regionToUnitId = bySido ? new Map(groups.flatMap((g) => g.regions.map((r) => [r.id, -1 - sidos.indexOf(r.sido)] as const))) : regionToGroupId;
+  const shownGroups = units.filter((g) => groupId == null || g.id === groupId);
+  const series = shownGroups.map((g) => ({ key: `g${g.id}`, label: g.name, color: groupColor(many ? shownGroups.indexOf(g) : units.indexOf(g)) }));
   const inScope = (regionId: number) => groupId == null || regionToGroupId.get(regionId) === groupId;
 
   // 위쪽 차트: 선택 기간 월별 그룹 세대
   const winMonths = monthsBetween(from, to);
-  const winSupply = supplyByGroup(regionToGroupId, winMonths, projects, manual);
+  const winSupply = supplyByGroup(regionToUnitId, winMonths, projects, manual);
   // 이주(직접 입력한 재건축·재개발 이주)는 전세 수요라 차트에서 0 아래로 그린다
-  const winMoveOut = relocationByGroup(regionToGroupId, winMonths, manual);
+  const winMoveOut = relocationByGroup(regionToUnitId, winMonths, manual);
   const moveOutSeries = series
     .map((s, i) => ({ ...s, key: `out_${s.key}`, groupId: shownGroups[i].id }))
     .filter((s) => winMoveOut.get(s.groupId)!.some((n) => n > 0));
@@ -70,14 +79,15 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
 
   // 입주 전후 전세가
   const histMonths = monthsBetween(DATA_START, histTo);
-  const supplyHist = supplyByGroup(regionToGroupId, histMonths, allProjects, allManual);
-  const jeonseHist = new Map(groups.map((g, i) => [g.id, byMonth(histMonths, jeonseRows[i], (r) => r.jeonse_median)] as const));
+  const histRegions = new Map(histGroups.flatMap((g) => g.regions.map((r) => [r.id, g.id] as const)));
+  const supplyHist = supplyByGroup(histRegions, histMonths, allProjects, allManual);
+  const jeonseHist = new Map(histGroups.map((g, i) => [g.id, byMonth(histMonths, jeonseRows[i], (r) => r.jeonse_median)] as const));
   const histPartial = partialIndex(histMonths);
   const reactions = supplyReactions(histMonths, supplyHist, jeonseHist, histMonths.indexOf(lastCompleteYm()), REACTION_MIN)
     .filter((r) => groupId == null || r.groupId === groupId);
   const groupName = new Map(groups.map((g) => [g.id, g.name]));
-  const panels = shownGroups.map((g) => ({
-    id: g.id, name: g.name, color: groupColor(groups.indexOf(g)),
+  const panels = histGroups.filter((g) => groupId == null || g.id === groupId).map((g) => ({
+    id: g.id, name: g.name, color: groupColor(many ? 0 : groups.indexOf(g)),
     supply: supplyHist.get(g.id)!, jeonse: jeonseHist.get(g.id)!,
   }));
   const offs = (a: readonly [number, number]) => `${Math.abs(a[0])}~${Math.abs(a[1])}`;
@@ -127,6 +137,9 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
           <SupplyChart data={data} series={series} relocation={moveOutSeries} nowYm={now} />
         </Card>
 
+        {histGroups.length === 0 ? (
+          <p className="panel mb-4 px-4 py-8 text-center text-body text-muted">위에서 지역을 고르면 그 지역의 입주와 전세가를 함께 보여 줍니다.</p>
+        ) : (
         <section className="mb-4 flex flex-col gap-3">
           <div>
             <h2 className="text-body font-semibold">입주와 전세가</h2>
@@ -139,7 +152,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
             <h3 className="text-body font-semibold">대규모 입주 전후 전세 변화</h3>
             <p className="mb-2 mt-0.5 text-meta text-muted">
               입주 {offs(REACTION_BEFORE)}개월 전 평균 → 입주 전월~익월 평균. 새 아파트 전세 계약은 입주 1~2개월 전에 몰려서(계약일 기준) 이 구간을 &apos;입주장&apos;으로 봅니다.
-              {groups.length > 1 && <>&apos;지역 흐름 제외&apos;는 같은 기간 다른 지역(그 기간 전세 값이 있는 곳) 평균 변화를 뺀 값입니다.</>}
+              {histGroups.length > 1 && <>&apos;지역 흐름 제외&apos;는 같은 기간 다른 지역(그 기간 전세 값이 있는 곳) 평균 변화를 뺀 값입니다.</>}
             </p>
             <DealList label="대규모 입주 전후 전세 변화" framed={false}>
               {reactions.map((r) => (
@@ -192,6 +205,7 @@ export default async function SupplyPage({ searchParams }: PageProps<"/supply">)
             </div>
           </div>
         </section>
+        )}
 
         <Card title={`공고 ${shownProjects.length}건${shownManual.length > 0 ? ` · 직접 입력 ${shownManual.length}건` : ""}`}>
           <DealList label="입주 공고" framed={false}>
